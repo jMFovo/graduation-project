@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.Maui;assembly=LiveChartsCore.SkiaSharpView.Maui"
+             xmlns:models="clr-namespace:MonitoringSystem.Models"
+             xmlns:viewModels="clr-namespace:MonitoringSystem.ViewModels"
+             xmlns:converters="clr-namespace:MonitoringSystem.Converters"
+             x:Name="HistoryRoot"
+             x:Class="MonitoringSystem.Views.HistoryPage"
+             Title="历史数据">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:AlarmLevelToColorConverter x:Key="AlarmColor" />
+            <converters:InverseBoolConverter x:Key="InverseBoolConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+            <Picker Title="请选择点位"
+                    ItemsSource="{Binding Points}"
+                    SelectedItem="{Binding SelectedPoint}">
+                <Picker.ItemDisplayBinding>
+                    <Binding Path="Name" />
+                </Picker.ItemDisplayBinding>
+            </Picker>
+
+            <Label Text="显示范围" FontAttributes="Bold" />
+            <Picker Title="请选择时间范围"
+                    ItemsSource="{Binding RangeOptions}"
+                    SelectedItem="{Binding SelectedRange}">
+                <Picker.ItemDisplayBinding>
+                    <Binding Path="Label" />
+                </Picker.ItemDisplayBinding>
+            </Picker>
+
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="查询" Command="{Binding QueryCommand}" />
+                <Button Text="更新" Command="{Binding UpdateCommand}" />
+                <Button Text="导出CSV" Command="{Binding ExportCsvCommand}" />
+            </HorizontalStackLayout>
+
+            <Label Text="{Binding Summary}" TextColor="Gray" />
+
+            <Label Text="暂无历史数据，请先在实时监控采集后再查询。"
+                   TextColor="Gray"
+                   IsVisible="{Binding HasHistoryData, Converter={StaticResource InverseBoolConverter}}" />
+
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding HasHistoryData}">
+                <Label Text="温湿度变化图（左轴温度，右轴湿度）" FontAttributes="Bold" />
+                <lvc:CartesianChart Series="{Binding CombinedSeries}"
+                                    XAxes="{Binding XAxes}"
+                                    YAxes="{Binding YAxes}"
+                                    LegendPosition="Top"
+                                    HeightRequest="420"
+                                    ZoomMode="X"
+                                    FindingStrategy="CompareOnlyXTakeClosest" />
+                <Label Text="历史数据记录" FontAttributes="Bold" Margin="0,8,0,0" />
+                <CollectionView ItemsSource="{Binding Items}"
+                                HeightRequest="420"
+                                VerticalScrollBarVisibility="Always">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate x:DataType="models:HistoryReadingViewItem">
+                            <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                <Grid ColumnDefinitions="*,Auto,Auto"
+                                      RowDefinitions="Auto,Auto,Auto,Auto"
+                                      ColumnSpacing="8"
+                                      RowSpacing="2">
+                                    <Label Grid.Row="0" Grid.Column="0" Text="{Binding PointName}" FontAttributes="Bold" />
+                                    <Label Grid.Row="1" Grid.Column="0" Text="{Binding Timestamp, StringFormat='时间:{0:yyyy-MM-dd HH:mm:ss}'}" FontSize="12" />
+                                    <Label Grid.Row="2" Grid.Column="0"
+                                           Text="{Binding AlarmLevel, StringFormat='状态:{0}'}"
+                                           TextColor="{Binding AlarmLevel, Converter={StaticResource AlarmColor}}" />
+                                    <Label Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"
+                                           Text="{Binding Temperature, StringFormat='温度:{0:F1}℃'}" />
+                                    <Label Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                           Text="{Binding Humidity, StringFormat='湿度:{0:F1}%'}" />
+                                    <Button Grid.Row="3"
+                                            Grid.Column="0"
+                                            Grid.ColumnSpan="3"
+                                            Text="{Binding HandledBy, StringFormat='处理人:{0}'}"
+                                            Clicked="OnHandledByClicked"
+                                            CommandParameter="{Binding .}"
+                                            IsVisible="{Binding HasHandler}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:MonitoringSystem.Models"
+             x:Class="MonitoringSystem.Views.AdminPage"
+             Title="管理">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="12">
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="阈值管理"
+                        Command="{Binding ShowThresholdCommand}"
+                        IsEnabled="{Binding IsAdmin}" />
+                <Button Text="点位管理"
+                        Command="{Binding ShowPointCommand}"
+                        IsEnabled="{Binding IsAdmin}" />
+                <Button Text="用户管理"
+                        Command="{Binding ShowUserCommand}"
+                        IsEnabled="{Binding IsAdmin}" />
+            </HorizontalStackLayout>
+
+            <Button Text="刷新数据" Command="{Binding LoadCommand}" />
+
+            <Border IsVisible="{Binding ShowThresholdSection}"
+                    Padding="12"
+                    Stroke="#DDDDDD"
+                    StrokeThickness="1">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="阈值管理" FontAttributes="Bold" />
+                    <Picker Title="选择点位"
+                            ItemsSource="{Binding Points}"
+                            SelectedItem="{Binding SelectedPoint}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Name" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
+
+                    <Label Text="温度阈值（单位：℃）" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="预警温度下限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding TempWarningLow}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="预警温度上限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding TempWarningHigh}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="报警温度下限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding TempAlarmLow}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="报警温度上限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding TempAlarmHigh}" Keyboard="Numeric" />
+                    </Grid>
+
+                    <Label Text="湿度阈值（单位：%RH）" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="预警湿度下限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding HumWarningLow}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="预警湿度上限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding HumWarningHigh}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="报警湿度下限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding HumAlarmLow}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="报警湿度上限：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding HumAlarmHigh}" Keyboard="Numeric" />
+                    </Grid>
+
+                    <Button Text="保存阈值"
+                            Command="{Binding SaveCommand}"
+                            IsEnabled="{Binding IsAdmin}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding ShowPointSection}"
+                    Padding="12"
+                    Stroke="#DDDDDD"
+                    StrokeThickness="1">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="点位管理" FontAttributes="Bold" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="点位名称：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding PointFormName}" Placeholder="例如 仓库3号点位" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="温度地址：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding PointFormTempAddress}" Keyboard="Numeric" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <Label Grid.Column="0" Text="湿度地址：" VerticalOptions="Center" />
+                        <Entry Grid.Column="1" Text="{Binding PointFormHumAddress}" Keyboard="Numeric" />
+                    </Grid>
+
+                    <HorizontalStackLayout Spacing="8">
+                        <Button Text="{Binding PointActionText}"
+                                Command="{Binding SavePointCommand}"
+                                IsEnabled="{Binding IsAdmin}" />
+                        <Button Text="取消编辑"
+                                Command="{Binding CancelPointEditCommand}"
+                                IsEnabled="{Binding IsAdmin}" />
+                    </HorizontalStackLayout>
+
+                    <Label Text="已添加点位" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding Points}" HeightRequest="260">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:MonitoringPoint">
+                                <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                        <Label Grid.Row="0" Grid.Column="0"
+                                               Text="{Binding Name}"
+                                               FontAttributes="Bold" />
+                                        <Label Grid.Row="1" Grid.Column="0"
+                                               Text="{Binding TemperatureAddress, StringFormat='温度地址: {0}'}" />
+                                        <Label Grid.Row="1" Grid.Column="1"
+                                               Text="{Binding HumidityAddress, StringFormat='湿度地址: {0}'}" />
+                                        <Button Grid.Row="0" Grid.Column="1"
+                                                Text="修改"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.EditPointCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding ShowUserSection}"
+                    Padding="12"
+                    Stroke="#DDDDDD"
+                    StrokeThickness="1">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="用户管理" FontAttributes="Bold" />
+                    <Entry Placeholder="用户名"
+                           Text="{Binding NewUsername}" />
+                    <Entry Placeholder="密码"
+                           Text="{Binding NewPassword}"
+                           IsPassword="True" />
+                    <Picker Title="角色"
+                            ItemsSource="{Binding Roles}"
+                            SelectedItem="{Binding NewUserRole}" />
+                    <Button Text="添加用户"
+                            Command="{Binding AddUserCommand}"
+                            IsEnabled="{Binding IsAdmin}" />
+
+                    <Label Text="已添加用户" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding Users}" HeightRequest="220">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:UserAccount">
+                                <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <Label Grid.Column="0"
+                                               Text="{Binding Username}"
+                                               FontAttributes="Bold" />
+                                        <Label Grid.Column="1"
+                                               Text="{Binding Role}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="{Binding Status}" TextColor="Gray" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

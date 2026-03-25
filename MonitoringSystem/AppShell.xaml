@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="MonitoringSystem.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:views="clr-namespace:MonitoringSystem.Views"
+    Title="MonitoringSystem">
+
+    <TabBar>
+        <ShellContent Title="监控" ContentTemplate="{DataTemplate views:DashboardPage}" />
+        <ShellContent Title="历史" ContentTemplate="{DataTemplate views:HistoryPage}" />
+        <ShellContent Title="设置" ContentTemplate="{DataTemplate views:SettingsPage}" />
+        <ShellContent Title="管理" ContentTemplate="{DataTemplate views:AdminPage}" />
+    </TabBar>
+
+</Shell>

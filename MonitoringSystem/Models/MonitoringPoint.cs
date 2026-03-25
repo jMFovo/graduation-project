@@ -1,0 +1,17 @@
+using SQLite;
+
+namespace MonitoringSystem.Models;
+
+[Table("monitoring_points")]
+public class MonitoringPoint
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    [Unique]
+    public string Name { get; set; } = string.Empty;
+
+    public ushort TemperatureAddress { get; set; } = 0;
+
+    public ushort HumidityAddress { get; set; } = 2;
+}

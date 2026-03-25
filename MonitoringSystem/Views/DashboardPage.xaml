@@ -1,0 +1,121 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:MonitoringSystem.Models"
+             xmlns:converters="clr-namespace:MonitoringSystem.Converters"
+             x:Name="DashboardRoot"
+             x:Class="MonitoringSystem.Views.DashboardPage"
+             Title="实时监控">
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <converters:AlarmLevelToColorConverter x:Key="AlarmColor" />
+            <converters:StringNotEmptyConverter x:Key="StringNotEmptyConverter" />
+            <Style x:Key="CardValueLabelStyle" TargetType="Label">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="TextColor" Value="#374151" />
+                <Setter Property="LineBreakMode" Value="TailTruncation" />
+            </Style>
+            <Style x:Key="CardMetaLabelStyle" TargetType="Label">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextColor" Value="#6B7280" />
+                <Setter Property="LineBreakMode" Value="TailTruncation" />
+            </Style>
+        </ResourceDictionary>
+    </ContentPage.Resources>
+
+    <Grid Padding="16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+        <Label Text="{Binding ConnectionStatus}" FontAttributes="Bold" />
+        <HorizontalStackLayout Grid.Row="1" Spacing="10">
+            <Button Text="开始监控" Command="{Binding StartCommand}" />
+            <Button Text="停止" Command="{Binding StopCommand}" />
+        </HorizontalStackLayout>
+
+        <Border Grid.Row="2"
+                Padding="10"
+                BackgroundColor="#FDECEC"
+                Stroke="#D64545"
+                StrokeThickness="1"
+                IsVisible="{Binding ErrorMessage, Converter={StaticResource StringNotEmptyConverter}}">
+            <Label Text="{Binding ErrorMessage}" TextColor="#B42318" />
+        </Border>
+
+        <CollectionView Grid.Row="3"
+                        ItemsSource="{Binding RealtimeItems}"
+                        VerticalScrollBarVisibility="Always"
+                        ItemsLayout="VerticalList">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="models:TelemetrySnapshot">
+                    <Frame Padding="14"
+                           Margin="0,4"
+                           BorderColor="#D1D5DB"
+                           CornerRadius="14"
+                           MinimumHeightRequest="210"
+                           HasShadow="False">
+                        <Grid ColumnDefinitions="*,150" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
+                            <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
+                                <Label Text="{Binding PointName}"
+                                       FontAttributes="Bold"
+                                       FontSize="22"
+                                       TextColor="#111827"
+                                       LineBreakMode="TailTruncation" />
+                                <Label Text="{Binding Timestamp, StringFormat='时间: {0:yyyy-MM-dd HH:mm:ss}'}"
+                                       Style="{StaticResource CardMetaLabelStyle}" />
+                                <Label Text="{Binding Temperature, StringFormat='温度: {0:F1} ℃'}"
+                                       Style="{StaticResource CardValueLabelStyle}" />
+                                <Label Text="{Binding Humidity, StringFormat='湿度: {0:F1} %'}"
+                                       Style="{StaticResource CardValueLabelStyle}" />
+                                <Label Text="{Binding CoolingOn, StringFormat='制冷: {0}'}"
+                                       Style="{StaticResource CardMetaLabelStyle}" />
+                                <Label Text="{Binding HeatingOn, StringFormat='制热: {0}'}"
+                                       Style="{StaticResource CardMetaLabelStyle}" />
+                                <Label Text="{Binding HumidifierOn, StringFormat='加湿: {0}'}"
+                                       Style="{StaticResource CardMetaLabelStyle}" />
+                                <Label Text="{Binding DehumidifierOn, StringFormat='除湿: {0}'}"
+                                       Style="{StaticResource CardMetaLabelStyle}" />
+                            </VerticalStackLayout>
+
+                            <Border Grid.Row="0"
+                                    Grid.Column="1"
+                                    Padding="12"
+                                    MinimumHeightRequest="118"
+                                    StrokeThickness="0"
+                                    BackgroundColor="#F8F4FF"
+                                    StrokeShape="RoundRectangle 14"
+                                    VerticalOptions="Start">
+                                <VerticalStackLayout Spacing="6"
+                                                     HorizontalOptions="Center"
+                                                     VerticalOptions="Center">
+                                    <Label Text="状态"
+                                           FontSize="13"
+                                           HorizontalTextAlignment="Center"
+                                           TextColor="#6B7280" />
+                                    <Label Text="{Binding AlarmLevel}"
+                                           FontSize="28"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           LineBreakMode="TailTruncation"
+                                           TextColor="{Binding AlarmLevel, Converter={StaticResource AlarmColor}}" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <VerticalStackLayout Grid.Row="1"
+                                                 Grid.Column="0"
+                                                 Grid.ColumnSpan="2"
+                                                 Spacing="6"
+                                                 MinimumHeightRequest="48">
+                                <Button Text="处理报警"
+                                        Command="{Binding Source={x:Reference DashboardRoot}, Path=BindingContext.HandleAlarmCommand}"
+                                        CommandParameter="{Binding .}"
+                                        IsVisible="{Binding CanHandleAlarm}" />
+                                <Label Text="{Binding NotificationPauseText}"
+                                       Style="{StaticResource CardMetaLabelStyle}"
+                                       HorizontalTextAlignment="Center"
+                                       IsVisible="{Binding NotificationPauseText, Converter={StaticResource StringNotEmptyConverter}}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>
