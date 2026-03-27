@@ -80,6 +80,7 @@ public partial class TrendAnalysisViewModel : BaseViewModel
         var end = DateTime.Now;
         var start = end - SelectedRange.Range;
         var rows = await _databaseService.QueryReadingsAsync(start, end, SelectedPoint.Id);
+        var threshold = await _databaseService.GetThresholdAsync(SelectedPoint.Id);
 
         ChartPoints.Clear();
         foreach (var row in rows.OrderBy(x => x.Timestamp))
@@ -88,7 +89,9 @@ public partial class TrendAnalysisViewModel : BaseViewModel
             {
                 Timestamp = row.Timestamp,
                 Temperature = row.Temperature,
-                Humidity = row.Humidity
+                Humidity = row.Humidity,
+                TemperatureLevel = EvaluateTemperatureLevel(row.Temperature, threshold),
+                HumidityLevel = EvaluateHumidityLevel(row.Humidity, threshold)
             });
         }
 
@@ -105,6 +108,36 @@ public partial class TrendAnalysisViewModel : BaseViewModel
         TemperatureStats = $"温度统计：最大 {rows.Max(x => x.Temperature):F1} ℃ | 最小 {rows.Min(x => x.Temperature):F1} ℃ | 平均 {rows.Average(x => x.Temperature):F1} ℃";
         HumidityStats = $"湿度统计：最大 {rows.Max(x => x.Humidity):F1} % | 最小 {rows.Min(x => x.Humidity):F1} % | 平均 {rows.Average(x => x.Humidity):F1} %";
         Summary = $"{SelectedPoint.Name} | {SelectedRange.Label} | 共 {rows.Count} 条趋势数据";
+    }
+
+    private static AlarmLevel EvaluateTemperatureLevel(double value, ThresholdSetting threshold)
+    {
+        if (value <= threshold.TempAlarmLow || value >= threshold.TempAlarmHigh)
+        {
+            return AlarmLevel.Alarm;
+        }
+
+        if (value <= threshold.TempWarningLow || value >= threshold.TempWarningHigh)
+        {
+            return AlarmLevel.Warning;
+        }
+
+        return AlarmLevel.Normal;
+    }
+
+    private static AlarmLevel EvaluateHumidityLevel(double value, ThresholdSetting threshold)
+    {
+        if (value <= threshold.HumAlarmLow || value >= threshold.HumAlarmHigh)
+        {
+            return AlarmLevel.Alarm;
+        }
+
+        if (value <= threshold.HumWarningLow || value >= threshold.HumWarningHigh)
+        {
+            return AlarmLevel.Warning;
+        }
+
+        return AlarmLevel.Normal;
     }
 
     public sealed record RangeOption(string Label, TimeSpan Range);

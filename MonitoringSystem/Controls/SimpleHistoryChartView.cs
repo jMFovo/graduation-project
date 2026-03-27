@@ -74,19 +74,10 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         DrawAxes(canvas, plot);
         DrawSeries(canvas, plot, points, tempMin, tempMax, Colors.DodgerBlue, isTemperature: true);
         DrawSeries(canvas, plot, points, humMin, humMax, Colors.MediumSeaGreen, isTemperature: false);
+        DrawHighlights(canvas, plot, points, tempMin, tempMax, humMin, humMax);
         DrawBottomLabels(canvas, plot, points);
         DrawAxisLabels(canvas, plot, tempMin, tempMax, humMin, humMax);
-
-        canvas.FontSize = 13;
-        canvas.FontColor = Color.FromArgb("#1F2937");
-        canvas.DrawString("温度", new RectF(plot.Left, 2, 50, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
-        canvas.FillColor = Colors.DodgerBlue;
-        canvas.FillCircle(plot.Left + 36, 11, 4);
-
-        canvas.FontColor = Color.FromArgb("#1F2937");
-        canvas.DrawString("湿度", new RectF(plot.Left + 52, 2, 50, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
-        canvas.FillColor = Colors.MediumSeaGreen;
-        canvas.FillCircle(plot.Left + 88, 11, 4);
+        DrawLegend(canvas, plot);
 
         canvas.RestoreState();
     }
@@ -136,6 +127,30 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         MainThread.BeginInvokeOnMainThread(Invalidate);
     }
 
+    private static void DrawLegend(ICanvas canvas, RectF plot)
+    {
+        canvas.FontSize = 13;
+        canvas.FontColor = Color.FromArgb("#1F2937");
+        canvas.DrawString("温度", new RectF(plot.Left, 2, 50, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
+        canvas.FillColor = Colors.DodgerBlue;
+        canvas.FillCircle(plot.Left + 36, 11, 4);
+
+        canvas.FontColor = Color.FromArgb("#1F2937");
+        canvas.DrawString("湿度", new RectF(plot.Left + 52, 2, 50, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
+        canvas.FillColor = Colors.MediumSeaGreen;
+        canvas.FillCircle(plot.Left + 88, 11, 4);
+
+        canvas.FontColor = Color.FromArgb("#1F2937");
+        canvas.DrawString("预警点", new RectF(plot.Left + 106, 2, 60, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
+        canvas.FillColor = Colors.Goldenrod;
+        canvas.FillCircle(plot.Left + 148, 11, 4);
+
+        canvas.FontColor = Color.FromArgb("#1F2937");
+        canvas.DrawString("报警点", new RectF(plot.Left + 166, 2, 60, 18), HorizontalAlignment.Left, VerticalAlignment.Top);
+        canvas.FillColor = Colors.IndianRed;
+        canvas.FillCircle(plot.Left + 208, 11, 4);
+    }
+
     private static void DrawAxes(ICanvas canvas, RectF plot)
     {
         canvas.StrokeColor = Color.FromArgb("#9CA3AF");
@@ -183,6 +198,33 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
             canvas.FillCircle(current, 3.5f);
             previous = current;
         }
+    }
+
+    private static void DrawHighlights(ICanvas canvas, RectF plot, IReadOnlyList<SimpleHistoryChartPoint> points, double tempMin, double tempMax, double humMin, double humMax)
+    {
+        for (var i = 0; i < points.Count; i++)
+        {
+            var x = points.Count == 1
+                ? plot.Left + plot.Width / 2f
+                : plot.Left + plot.Width * i / (points.Count - 1f);
+
+            DrawHighlightPoint(canvas, x, plot, points[i].Temperature, tempMin, tempMax, points[i].TemperatureLevel);
+            DrawHighlightPoint(canvas, x, plot, points[i].Humidity, humMin, humMax, points[i].HumidityLevel);
+        }
+    }
+
+    private static void DrawHighlightPoint(ICanvas canvas, float x, RectF plot, double value, double min, double max, AlarmLevel level)
+    {
+        if (level == AlarmLevel.Normal)
+        {
+            return;
+        }
+
+        var ratio = max - min < 0.001 ? 0.5f : (float)((value - min) / (max - min));
+        var y = plot.Bottom - plot.Height * ratio;
+
+        canvas.FillColor = level == AlarmLevel.Alarm ? Colors.IndianRed : Colors.Goldenrod;
+        canvas.FillCircle(x, y, 5.5f);
     }
 
     private static void DrawBottomLabels(ICanvas canvas, RectF plot, IReadOnlyList<SimpleHistoryChartPoint> points)
