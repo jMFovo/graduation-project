@@ -21,6 +21,11 @@ public partial class HistoryPage : ContentPage
         await _viewModel.LoadCommand.ExecuteAsync(null);
     }
 
+    private async void OnOpenTrendAnalysisClicked(object? sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync(nameof(TrendAnalysisPage));
+    }
+
     private async void OnHandledByClicked(object? sender, EventArgs e)
     {
         if (sender is not Button { CommandParameter: HistoryReadingViewItem item })

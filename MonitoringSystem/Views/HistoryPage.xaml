@@ -14,6 +14,8 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="10">
+            <Label Text="历史查询" FontSize="24" FontAttributes="Bold" />
+
             <Picker Title="请选择点位"
                     ItemsSource="{Binding Points}"
                     SelectedItem="{Binding SelectedPoint}">
@@ -37,10 +39,21 @@
                 <Button Text="导出CSV" Command="{Binding ExportCsvCommand}" />
             </HorizontalStackLayout>
 
-            <Label Text="{Binding Summary}" TextColor="Gray" />
-            <Label Text="{Binding TemperatureStats}" TextColor="#1F2937" />
-            <Label Text="{Binding HumidityStats}" TextColor="#1F2937" />
-            <Label Text="{Binding AlarmStats}" TextColor="#1F2937" />
+            <Button Text="打开趋势分析"
+                    Clicked="OnOpenTrendAnalysisClicked"
+                    HorizontalOptions="Start" />
+
+            <Border Padding="12"
+                    BackgroundColor="#F9FAFB"
+                    Stroke="#E5E7EB"
+                    StrokeThickness="1">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding Summary}" TextColor="#4B5563" />
+                    <Label Text="{Binding TemperatureStats}" TextColor="#1F2937" />
+                    <Label Text="{Binding HumidityStats}" TextColor="#1F2937" />
+                    <Label Text="{Binding AlarmStats}" TextColor="#1F2937" />
+                </VerticalStackLayout>
+            </Border>
 
             <Border Padding="12"
                     BackgroundColor="#F9FAFB"
@@ -48,16 +61,20 @@
                     StrokeThickness="1"
                     IsVisible="{Binding HasQueried}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="历史图表兼容模式" FontAttributes="Bold" />
-                    <Label Text="当前已临时关闭图形渲染。现在查询将显示统计信息、简化的多点位摘要和历史记录，用于确认页面稳定性。"
+                    <Label Text="页面说明" FontAttributes="Bold" />
+                    <Label Text="当前页面以稳定查询为主，提供历史记录、统计信息和多点位摘要。趋势图已迁移到“趋势分析”页面单独查看，以避免影响历史查询稳定性。"
                            TextColor="#6B7280"
                            LineBreakMode="WordWrap" />
                 </VerticalStackLayout>
             </Border>
 
+            <Label Text="暂无历史数据，请先在实时监控中采集后再查询。"
+                   TextColor="Gray"
+                   IsVisible="{Binding HasHistoryData, Converter={StaticResource InverseBoolConverter}}" />
+
             <Label Text="多点位摘要" FontAttributes="Bold" Margin="0,8,0,0" IsVisible="{Binding HasQueried}" />
             <CollectionView ItemsSource="{Binding ComparisonLines}"
-                            HeightRequest="140"
+                            HeightRequest="150"
                             VerticalScrollBarVisibility="Always"
                             IsVisible="{Binding HasQueried}">
                 <CollectionView.ItemTemplate>
@@ -69,13 +86,9 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <Label Text="暂无历史数据，请先在实时监控中采集后再查询。"
-                   TextColor="Gray"
-                   IsVisible="{Binding HasHistoryData, Converter={StaticResource InverseBoolConverter}}" />
-
             <Label Text="历史数据记录" FontAttributes="Bold" Margin="0,8,0,0" />
             <CollectionView ItemsSource="{Binding Items}"
-                            HeightRequest="420"
+                            HeightRequest="460"
                             VerticalScrollBarVisibility="Always">
                 <CollectionView.ItemTemplate>
                     <DataTemplate x:DataType="models:HistoryReadingViewItem">
