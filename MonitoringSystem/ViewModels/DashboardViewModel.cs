@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MonitoringSystem.Models;
 using MonitoringSystem.Services;
@@ -17,6 +17,7 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly Dictionary<int, DateTime> _lastAlarmNotifyTimes = [];
     private readonly Dictionary<int, DateTime> _alarmMuteUntilTimes = [];
     private readonly HashSet<int> _warningNotifiedPoints = [];
+    private readonly HashSet<int> _clearedAlarmPoints = [];
     private CancellationTokenSource? _cts;
 
     [ObservableProperty]
@@ -24,6 +25,24 @@ public partial class DashboardViewModel : BaseViewModel
 
     [ObservableProperty]
     private string errorMessage = string.Empty;
+
+    [ObservableProperty]
+    private int totalPointCount;
+
+    [ObservableProperty]
+    private int onlinePointCount;
+
+    [ObservableProperty]
+    private int offlinePointCount;
+
+    [ObservableProperty]
+    private int normalPointCount;
+
+    [ObservableProperty]
+    private int warningPointCount;
+
+    [ObservableProperty]
+    private int alarmPointCount;
 
     public ObservableCollection<TelemetrySnapshot> RealtimeItems { get; } = [];
 
@@ -54,6 +73,7 @@ public partial class DashboardViewModel : BaseViewModel
         _lastAlarmNotifyTimes.Clear();
         _alarmMuteUntilTimes.Clear();
         _warningNotifiedPoints.Clear();
+        _clearedAlarmPoints.Clear();
 
         var settings = _settingsService.Load();
         var connected = await _modbusService.ConnectAsync(settings, _cts.Token);
@@ -80,6 +100,20 @@ public partial class DashboardViewModel : BaseViewModel
         _modbusService.Disconnect();
         ConnectionStatus = "已停止";
         ErrorMessage = string.Empty;
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            for (var i = 0; i < RealtimeItems.Count; i++)
+            {
+                var item = RealtimeItems[i];
+                item.IsOnline = false;
+                item.ErrorText = "监控已停止";
+                RealtimeItems[i] = item;
+            }
+
+            RefreshOverview();
+        });
+
         return Task.CompletedTask;
     }
 
@@ -87,19 +121,44 @@ public partial class DashboardViewModel : BaseViewModel
     {
         try
         {
-            var points = await _databaseService.GetPointsAsync();
             var notifyInterval = TimeSpan.FromSeconds(Math.Max(10, alarmIntervalSeconds));
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                var points = await _databaseService.GetPointsAsync();
+                var weeklyAlarmCounts = await _databaseService.GetAlarmCountByPointAsync(DateTime.Now.AddDays(-7), DateTime.Now);
+
                 foreach (var point in points)
                 {
                     try
                     {
                         var threshold = await _databaseService.GetThresholdAsync(point.Id);
                         var snapshot = await _modbusService.ReadSnapshotAsync(point, threshold, cancellationToken);
-                        await _modbusService.WriteActuatorsAsync(snapshot, cancellationToken);
+                        snapshot.IsOnline = true;
+                        snapshot.LastSeenAt = snapshot.Timestamp;
+                        snapshot.ErrorText = string.Empty;
+                        snapshot.WeeklyAlarmCount = weeklyAlarmCounts.GetValueOrDefault(point.Id);
+
+                        AlarmRecord? activeAlarmRecord = null;
+                        if (snapshot.AlarmLevel == AlarmLevel.Alarm)
+                        {
+                            activeAlarmRecord = await _databaseService.UpsertActiveAlarmAsync(
+                                point.Id,
+                                point.Name,
+                                snapshot.Timestamp,
+                                snapshot.Temperature,
+                                snapshot.Humidity);
+
+                            snapshot.AlarmRecordStatus = activeAlarmRecord.Status;
+                        }
+                        else
+                        {
+                            await RecoverIfNeededAsync(point.Id, snapshot.Timestamp);
+                            snapshot.AlarmRecordStatus = AlarmRecordStatus.None;
+                        }
+
                         ApplyAlarmUiState(snapshot);
+                        await _modbusService.WriteActuatorsAsync(snapshot, cancellationToken);
 
                         await _databaseService.AddReadingAsync(new SensorReading
                         {
@@ -109,26 +168,41 @@ public partial class DashboardViewModel : BaseViewModel
                             Temperature = snapshot.Temperature,
                             Humidity = snapshot.Humidity,
                             AlarmLevel = snapshot.AlarmLevel,
+                            AlarmRecordId = activeAlarmRecord?.Id,
+                            AlarmRecordStatus = snapshot.AlarmRecordStatus,
+                            HandledBy = activeAlarmRecord?.ConfirmedBy ?? string.Empty,
+                            HandledAt = activeAlarmRecord?.ConfirmedAt,
+                            ClearedBy = activeAlarmRecord?.ClearedBy ?? string.Empty,
+                            ClearedAt = activeAlarmRecord?.ClearedAt,
+                            RecoveredAt = activeAlarmRecord?.RecoveredAt,
                             Synced = false
                         });
 
-                        MainThread.BeginInvokeOnMainThread(() => UpsertSnapshot(snapshot));
+                        MainThread.BeginInvokeOnMainThread(() =>
+                        {
+                            UpsertSnapshot(snapshot);
+                            RefreshOverview(points.Count);
+                        });
 
                         if (snapshot.AlarmLevel == AlarmLevel.Warning && ShouldNotifyWarning(snapshot.PointId))
                         {
-                            await _notificationService.NotifyAsync("预警", $"{snapshot.PointName} 温湿度预警");
+                            await _notificationService.NotifyAsync("预警", $"{snapshot.PointName} 温湿度预警，请及时关注。");
                         }
 
-                        if (snapshot.AlarmLevel == AlarmLevel.Alarm && ShouldNotifyAlarm(snapshot.PointId, snapshot.Timestamp, notifyInterval))
+                        if (snapshot.AlarmLevel == AlarmLevel.Alarm &&
+                            ShouldNotifyAlarm(snapshot.PointId, snapshot.Timestamp, notifyInterval))
                         {
-                            await _notificationService.NotifyAsync("报警", $"{snapshot.PointName} 温湿度报警");
+                            await _notificationService.NotifyAsync("报警", $"{snapshot.PointName} 温湿度报警，请尽快处理。");
                         }
                     }
                     catch (Exception ex)
                     {
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
-                            ErrorMessage = $"读取点位“{point.Name}”失败：{_modbusService.LastError ?? ex.Message}";
+                            var offlineSnapshot = BuildOfflineSnapshot(point, weeklyAlarmCounts.GetValueOrDefault(point.Id), _modbusService.LastError ?? ex.Message);
+                            UpsertSnapshot(offlineSnapshot);
+                            RefreshOverview(points.Count);
+                            ErrorMessage = $"读取点位“{point.Name}”失败：{offlineSnapshot.ErrorText}";
                         });
                     }
                 }
@@ -154,6 +228,11 @@ public partial class DashboardViewModel : BaseViewModel
 
     private bool ShouldNotifyAlarm(int pointId, DateTime now, TimeSpan notifyInterval)
     {
+        if (_clearedAlarmPoints.Contains(pointId))
+        {
+            return false;
+        }
+
         if (_alarmMuteUntilTimes.TryGetValue(pointId, out var muteUntil) && now < muteUntil)
         {
             return false;
@@ -186,55 +265,133 @@ public partial class DashboardViewModel : BaseViewModel
     }
 
     [RelayCommand]
-    private async Task HandleAlarmAsync(TelemetrySnapshot? snapshot)
+    private async Task ConfirmAlarmAsync(TelemetrySnapshot? snapshot)
     {
         if (snapshot is null)
         {
             return;
         }
 
-        var muteUntil = DateTime.Now.AddMinutes(30);
-        _alarmMuteUntilTimes[snapshot.PointId] = muteUntil;
         var handledBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
-        await _databaseService.MarkLatestAlarmHandledAsync(snapshot.PointId, handledBy, DateTime.Now);
+        var handledAt = DateTime.Now;
+        var updated = await _databaseService.ConfirmActiveAlarmAsync(snapshot.PointId, handledBy, handledAt);
+        if (!updated)
+        {
+            return;
+        }
+
+        var muteUntil = handledAt.AddMinutes(30);
+        _alarmMuteUntilTimes[snapshot.PointId] = muteUntil;
+
+        var current = RealtimeItems.FirstOrDefault(x => x.PointId == snapshot.PointId);
+        if (current is not null)
+        {
+            current.AlarmRecordStatus = AlarmRecordStatus.Acknowledged;
+            current.IsNotificationPaused = true;
+            current.NotificationPauseText = $"已确认，通知暂停至 {muteUntil:HH:mm}";
+            ReplaceSnapshot(current);
+        }
+
+        await _databaseService.AddAuditLogAsync(new AuditLog
+        {
+            Timestamp = handledAt,
+            Username = handledBy,
+            Action = "ConfirmAlarm",
+            Detail = $"PointId={snapshot.PointId};HandledBy={handledBy};Until={muteUntil:yyyy-MM-dd HH:mm:ss}"
+        });
+    }
+
+    [RelayCommand]
+    private async Task ClearAlarmAsync(TelemetrySnapshot? snapshot)
+    {
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var clearedBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
+        var clearedAt = DateTime.Now;
+        var updated = await _databaseService.ClearActiveAlarmAsync(snapshot.PointId, clearedBy, clearedAt);
+        if (!updated)
+        {
+            return;
+        }
+
+        _clearedAlarmPoints.Add(snapshot.PointId);
 
         var current = RealtimeItems.FirstOrDefault(x => x.PointId == snapshot.PointId);
         if (current is not null)
         {
             current.IsNotificationPaused = true;
-            current.NotificationPauseText = $"已处理，通知暂停至 {muteUntil:HH:mm}";
-            current.CanHandleAlarm = current.AlarmLevel == AlarmLevel.Alarm;
-
-            var index = RealtimeItems.IndexOf(current);
-            RealtimeItems[index] = current;
+            current.NotificationPauseText = "已解除，等待状态恢复前不再通知";
+            ReplaceSnapshot(current);
         }
 
         await _databaseService.AddAuditLogAsync(new AuditLog
         {
-            Timestamp = DateTime.Now,
-            Username = handledBy,
-            Action = "MuteAlarm",
-            Detail = $"PointId={snapshot.PointId};HandledBy={handledBy};Until={muteUntil:yyyy-MM-dd HH:mm:ss}"
+            Timestamp = clearedAt,
+            Username = clearedBy,
+            Action = "ClearAlarm",
+            Detail = $"PointId={snapshot.PointId};ClearedBy={clearedBy}"
+        });
+    }
+
+    private async Task RecoverIfNeededAsync(int pointId, DateTime recoveredAt)
+    {
+        var recovered = await _databaseService.RecoverActiveAlarmAsync(pointId, recoveredAt);
+        if (recovered is null)
+        {
+            return;
+        }
+
+        _clearedAlarmPoints.Remove(pointId);
+        _alarmMuteUntilTimes.Remove(pointId);
+        _lastAlarmNotifyTimes.Remove(pointId);
+
+        await _databaseService.AddAuditLogAsync(new AuditLog
+        {
+            Timestamp = recoveredAt,
+            Username = string.IsNullOrWhiteSpace(_session.Username) ? "system" : _session.Username,
+            Action = "RecoverAlarm",
+            Detail = $"PointId={pointId};AlarmRecordId={recovered.Id}"
         });
     }
 
     private void ApplyAlarmUiState(TelemetrySnapshot snapshot)
     {
-        if (snapshot.AlarmLevel == AlarmLevel.Normal)
+        if (!snapshot.IsOnline)
         {
-            _alarmMuteUntilTimes.Remove(snapshot.PointId);
-            _warningNotifiedPoints.Remove(snapshot.PointId);
-            snapshot.CanHandleAlarm = false;
             snapshot.IsNotificationPaused = false;
             snapshot.NotificationPauseText = string.Empty;
             return;
         }
 
-        snapshot.CanHandleAlarm = snapshot.AlarmLevel == AlarmLevel.Alarm;
-
-        if (snapshot.AlarmLevel == AlarmLevel.Alarm)
+        if (snapshot.AlarmLevel == AlarmLevel.Normal)
         {
+            _alarmMuteUntilTimes.Remove(snapshot.PointId);
             _warningNotifiedPoints.Remove(snapshot.PointId);
+            _clearedAlarmPoints.Remove(snapshot.PointId);
+            snapshot.IsNotificationPaused = false;
+            snapshot.NotificationPauseText = string.Empty;
+            return;
+        }
+
+        if (snapshot.AlarmLevel == AlarmLevel.Warning)
+        {
+            _alarmMuteUntilTimes.Remove(snapshot.PointId);
+            _clearedAlarmPoints.Remove(snapshot.PointId);
+            snapshot.IsNotificationPaused = false;
+            snapshot.NotificationPauseText = string.Empty;
+            return;
+        }
+
+        _warningNotifiedPoints.Remove(snapshot.PointId);
+
+        if (_clearedAlarmPoints.Contains(snapshot.PointId))
+        {
+            snapshot.IsNotificationPaused = true;
+            snapshot.NotificationPauseText = "已解除，等待状态恢复前不再通知";
+            return;
         }
 
         if (_alarmMuteUntilTimes.TryGetValue(snapshot.PointId, out var muteUntil))
@@ -242,7 +399,7 @@ public partial class DashboardViewModel : BaseViewModel
             if (snapshot.Timestamp < muteUntil)
             {
                 snapshot.IsNotificationPaused = true;
-                snapshot.NotificationPauseText = $"已处理，通知暂停至 {muteUntil:HH:mm}";
+                snapshot.NotificationPauseText = $"已确认，通知暂停至 {muteUntil:HH:mm}";
                 return;
             }
 
@@ -251,6 +408,36 @@ public partial class DashboardViewModel : BaseViewModel
 
         snapshot.IsNotificationPaused = false;
         snapshot.NotificationPauseText = string.Empty;
+    }
+
+    private TelemetrySnapshot BuildOfflineSnapshot(MonitoringPoint point, int weeklyAlarmCount, string errorText)
+    {
+        var existing = RealtimeItems.FirstOrDefault(x => x.PointId == point.Id);
+        if (existing is null)
+        {
+            return new TelemetrySnapshot
+            {
+                PointId = point.Id,
+                PointName = point.Name,
+                Timestamp = DateTime.Now,
+                LastSeenAt = null,
+                Temperature = 0,
+                Humidity = 0,
+                AlarmLevel = AlarmLevel.Normal,
+                AlarmRecordStatus = AlarmRecordStatus.None,
+                IsOnline = false,
+                WeeklyAlarmCount = weeklyAlarmCount,
+                ErrorText = errorText
+            };
+        }
+
+        existing.IsOnline = false;
+        existing.ErrorText = errorText;
+        existing.WeeklyAlarmCount = weeklyAlarmCount;
+        existing.Timestamp = DateTime.Now;
+        existing.NotificationPauseText = string.Empty;
+        existing.IsNotificationPaused = false;
+        return existing;
     }
 
     private void UpsertSnapshot(TelemetrySnapshot snapshot)
@@ -264,5 +451,29 @@ public partial class DashboardViewModel : BaseViewModel
 
         var index = RealtimeItems.IndexOf(current);
         RealtimeItems[index] = snapshot;
+    }
+
+    private void ReplaceSnapshot(TelemetrySnapshot snapshot)
+    {
+        var current = RealtimeItems.FirstOrDefault(x => x.PointId == snapshot.PointId);
+        if (current is null)
+        {
+            RealtimeItems.Insert(0, snapshot);
+            return;
+        }
+
+        var index = RealtimeItems.IndexOf(current);
+        RealtimeItems[index] = snapshot;
+        RefreshOverview();
+    }
+
+    private void RefreshOverview(int? totalPoints = null)
+    {
+        TotalPointCount = totalPoints ?? Math.Max(TotalPointCount, RealtimeItems.Count);
+        OnlinePointCount = RealtimeItems.Count(x => x.IsOnline);
+        OfflinePointCount = Math.Max(TotalPointCount - OnlinePointCount, 0);
+        NormalPointCount = RealtimeItems.Count(x => x.IsOnline && x.AlarmLevel == AlarmLevel.Normal);
+        WarningPointCount = RealtimeItems.Count(x => x.IsOnline && x.AlarmLevel == AlarmLevel.Warning);
+        AlarmPointCount = RealtimeItems.Count(x => x.IsOnline && x.AlarmLevel == AlarmLevel.Alarm);
     }
 }

@@ -1,5 +1,6 @@
 using MonitoringSystem.Models;
 using MonitoringSystem.ViewModels;
+using System.Text;
 
 namespace MonitoringSystem.Views;
 
@@ -27,7 +28,22 @@ public partial class HistoryPage : ContentPage
             return;
         }
 
-        var handledAtText = item.HandledAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "未知时间";
-        await DisplayAlert("报警处理信息", $"处理人：{item.HandledBy}\n处理时间：{handledAtText}", "确定");
+        var builder = new StringBuilder();
+        builder.AppendLine($"报警状态：{item.AlarmRecordStatusText}");
+        builder.AppendLine($"处理人：{item.HandledBy}");
+        builder.AppendLine($"处理时间：{item.HandledAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "未记录"}");
+
+        if (!string.IsNullOrWhiteSpace(item.ClearedBy))
+        {
+            builder.AppendLine($"解除人：{item.ClearedBy}");
+            builder.AppendLine($"解除时间：{item.ClearedAt?.ToString("yyyy-MM-dd HH:mm:ss") ?? "未记录"}");
+        }
+
+        if (item.RecoveredAt.HasValue)
+        {
+            builder.AppendLine($"恢复时间：{item.RecoveredAt.Value:yyyy-MM-dd HH:mm:ss}");
+        }
+
+        await DisplayAlert("报警处理信息", builder.ToString(), "确定");
     }
 }

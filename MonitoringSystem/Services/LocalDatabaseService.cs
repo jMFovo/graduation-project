@@ -26,6 +26,9 @@ public class LocalDatabaseService : ILocalDatabaseService
         await _db.CreateTableAsync<SensorReading>();
         await _db.CreateTableAsync<AuditLog>();
         await _db.CreateTableAsync<UserAccount>();
+        await _db.CreateTableAsync<AlarmRecord>();
+
+        await EnsureSchemaAsync();
         _initialized = true;
     }
 
@@ -51,11 +54,9 @@ public class LocalDatabaseService : ILocalDatabaseService
         var userCount = await _db.Table<UserAccount>().CountAsync();
         if (userCount == 0)
         {
-            await _db.InsertAllAsync(new[]
-            {
-                new UserAccount { Username = "admin", Password = "123456", Role = UserRole.Admin },
-                new UserAccount { Username = "user", Password = "123456", Role = UserRole.User }
-            });
+            var admin = CreateHashedUser("admin", "123456", UserRole.Admin);
+            var user = CreateHashedUser("user", "123456", UserRole.User);
+            await _db.InsertAllAsync(new[] { admin, user });
         }
     }
 
@@ -150,7 +151,24 @@ public class LocalDatabaseService : ILocalDatabaseService
     public async Task<UserAccount?> GetUserAsync(string username)
     {
         await InitializeAsync();
-        return await _db.Table<UserAccount>().Where(x => x.Username == username).FirstOrDefaultAsync();
+        var normalized = username.Trim();
+        var users = await _db.Table<UserAccount>().ToListAsync();
+        return users.FirstOrDefault(x => string.Equals(x.Username.Trim(), normalized, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public async Task UpdateUserPasswordAsync(int userId, string passwordHash, string passwordSalt)
+    {
+        await InitializeAsync();
+        var user = await _db.FindAsync<UserAccount>(userId);
+        if (user is null)
+        {
+            return;
+        }
+
+        user.PasswordHash = passwordHash;
+        user.PasswordSalt = passwordSalt;
+        user.Password = string.Empty;
+        await _db.UpdateAsync(user);
     }
 
     public async Task<bool> AddUserAsync(UserAccount user)
@@ -165,7 +183,11 @@ public class LocalDatabaseService : ILocalDatabaseService
             return false;
         }
 
+        var (hash, salt) = PasswordSecurity.HashPassword(user.Password);
         user.Username = normalized;
+        user.PasswordHash = hash;
+        user.PasswordSalt = salt;
+        user.Password = string.Empty;
         await _db.InsertAsync(user);
         return true;
     }
@@ -176,24 +198,144 @@ public class LocalDatabaseService : ILocalDatabaseService
         await _db.InsertAsync(reading);
     }
 
-    public async Task<bool> MarkLatestAlarmHandledAsync(int pointId, string handledBy, DateTime handledAt)
+    public async Task<AlarmRecord?> GetActiveAlarmAsync(int pointId)
+    {
+        await InitializeAsync();
+        return await _db.Table<AlarmRecord>()
+            .Where(x => x.PointId == pointId && x.Status != AlarmRecordStatus.Recovered)
+            .OrderByDescending(x => x.StartedAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<AlarmRecord> UpsertActiveAlarmAsync(int pointId, string pointName, DateTime timestamp, double temperature, double humidity)
     {
         await InitializeAsync();
 
-        var row = await _db.Table<SensorReading>()
-            .Where(x => x.PointId == pointId && x.AlarmLevel == AlarmLevel.Alarm)
-            .OrderByDescending(x => x.Timestamp)
-            .FirstOrDefaultAsync();
+        var record = await GetActiveAlarmAsync(pointId);
+        if (record is null)
+        {
+            record = new AlarmRecord
+            {
+                PointId = pointId,
+                PointName = pointName,
+                StartedAt = timestamp,
+                LastAlarmAt = timestamp,
+                Status = AlarmRecordStatus.Unhandled,
+                MinTemperature = temperature,
+                MaxTemperature = temperature,
+                MinHumidity = humidity,
+                MaxHumidity = humidity
+            };
 
-        if (row is null)
+            await _db.InsertAsync(record);
+            return await _db.Table<AlarmRecord>().OrderByDescending(x => x.Id).FirstAsync();
+        }
+
+        record.PointName = pointName;
+        record.LastAlarmAt = timestamp;
+        record.MinTemperature = Math.Min(record.MinTemperature, temperature);
+        record.MaxTemperature = Math.Max(record.MaxTemperature, temperature);
+        record.MinHumidity = Math.Min(record.MinHumidity, humidity);
+        record.MaxHumidity = Math.Max(record.MaxHumidity, humidity);
+        await _db.UpdateAsync(record);
+        return record;
+    }
+
+    public async Task<bool> ConfirmActiveAlarmAsync(int pointId, string handledBy, DateTime handledAt)
+    {
+        await InitializeAsync();
+        var record = await GetActiveAlarmAsync(pointId);
+        if (record is null)
         {
             return false;
         }
 
-        row.HandledBy = handledBy.Trim();
-        row.HandledAt = handledAt;
-        await _db.UpdateAsync(row);
+        record.Status = AlarmRecordStatus.Acknowledged;
+        record.ConfirmedBy = handledBy.Trim();
+        record.ConfirmedAt = handledAt;
+        await _db.UpdateAsync(record);
+        await UpdateReadingsForAlarmRecordAsync(record.Id, reading =>
+        {
+            reading.AlarmRecordStatus = AlarmRecordStatus.Acknowledged;
+            reading.HandledBy = record.ConfirmedBy;
+            reading.HandledAt = handledAt;
+        });
         return true;
+    }
+
+    public async Task<bool> ClearActiveAlarmAsync(int pointId, string clearedBy, DateTime clearedAt)
+    {
+        await InitializeAsync();
+        var record = await GetActiveAlarmAsync(pointId);
+        if (record is null)
+        {
+            return false;
+        }
+
+        record.ClearedBy = clearedBy.Trim();
+        record.ClearedAt = clearedAt;
+        await _db.UpdateAsync(record);
+        await UpdateReadingsForAlarmRecordAsync(record.Id, reading =>
+        {
+            reading.ClearedBy = record.ClearedBy;
+            reading.ClearedAt = clearedAt;
+        });
+        return true;
+    }
+
+    public async Task<AlarmRecord?> RecoverActiveAlarmAsync(int pointId, DateTime recoveredAt)
+    {
+        await InitializeAsync();
+        var record = await GetActiveAlarmAsync(pointId);
+        if (record is null)
+        {
+            return null;
+        }
+
+        record.Status = AlarmRecordStatus.Recovered;
+        record.RecoveredAt = recoveredAt;
+        await _db.UpdateAsync(record);
+        await UpdateReadingsForAlarmRecordAsync(record.Id, reading =>
+        {
+            reading.AlarmRecordStatus = AlarmRecordStatus.Recovered;
+            reading.RecoveredAt = recoveredAt;
+            if (reading.HandledAt == null && !string.IsNullOrWhiteSpace(record.ConfirmedBy))
+            {
+                reading.HandledBy = record.ConfirmedBy;
+                reading.HandledAt = record.ConfirmedAt;
+            }
+
+            if (reading.ClearedAt == null && !string.IsNullOrWhiteSpace(record.ClearedBy))
+            {
+                reading.ClearedBy = record.ClearedBy;
+                reading.ClearedAt = record.ClearedAt;
+            }
+        });
+        return record;
+    }
+
+    public async Task<List<AlarmRecord>> QueryAlarmRecordsAsync(DateTime start, DateTime end, int? pointId = null)
+    {
+        await InitializeAsync();
+        var query = _db.Table<AlarmRecord>().Where(x => x.StartedAt <= end && (x.RecoveredAt ?? x.LastAlarmAt) >= start);
+        if (pointId.HasValue)
+        {
+            query = query.Where(x => x.PointId == pointId.Value);
+        }
+
+        return await query.OrderByDescending(x => x.StartedAt).ToListAsync();
+    }
+
+    public async Task<Dictionary<int, int>> GetAlarmCountByPointAsync(DateTime start, DateTime end)
+    {
+        await InitializeAsync();
+        var alarms = await _db.Table<AlarmRecord>()
+            .Where(x => x.StartedAt >= start && x.StartedAt <= end)
+            .ToListAsync();
+
+        return alarms
+            .GroupBy(x => x.PointId)
+            .ToDictionary(group => group.Key, group => group.Count());
     }
 
     public async Task<List<SensorReading>> QueryReadingsAsync(DateTime start, DateTime end, int? pointId = null)
@@ -239,6 +381,19 @@ public class LocalDatabaseService : ILocalDatabaseService
         return await _db.Table<AuditLog>().OrderByDescending(x => x.Timestamp).Take(take).ToListAsync();
     }
 
+    private static UserAccount CreateHashedUser(string username, string password, UserRole role)
+    {
+        var (hash, salt) = PasswordSecurity.HashPassword(password);
+        return new UserAccount
+        {
+            Username = username,
+            Password = string.Empty,
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            Role = role
+        };
+    }
+
     private async Task EnsureThresholdForPointAsync(int pointId)
     {
         var existing = await _db.Table<ThresholdSetting>().Where(x => x.PointId == pointId).FirstOrDefaultAsync();
@@ -248,5 +403,46 @@ public class LocalDatabaseService : ILocalDatabaseService
         }
 
         await _db.InsertAsync(new ThresholdSetting { PointId = pointId });
+    }
+
+    private async Task UpdateReadingsForAlarmRecordAsync(int alarmRecordId, Action<SensorReading> update)
+    {
+        var readings = await _db.Table<SensorReading>().Where(x => x.AlarmRecordId == alarmRecordId).ToListAsync();
+        foreach (var reading in readings)
+        {
+            update(reading);
+            await _db.UpdateAsync(reading);
+        }
+    }
+
+    private async Task EnsureSchemaAsync()
+    {
+        await EnsureColumnAsync("user_accounts", "PasswordHash", "TEXT NOT NULL DEFAULT ''");
+        await EnsureColumnAsync("user_accounts", "PasswordSalt", "TEXT NOT NULL DEFAULT ''");
+
+        await EnsureColumnAsync("sensor_readings", "AlarmRecordId", "INTEGER NULL");
+        await EnsureColumnAsync("sensor_readings", "AlarmRecordStatus", $"INTEGER NOT NULL DEFAULT {(int)AlarmRecordStatus.None}");
+        await EnsureColumnAsync("sensor_readings", "HandledBy", "TEXT NOT NULL DEFAULT ''");
+        await EnsureColumnAsync("sensor_readings", "HandledAt", "TEXT NULL");
+        await EnsureColumnAsync("sensor_readings", "ClearedBy", "TEXT NOT NULL DEFAULT ''");
+        await EnsureColumnAsync("sensor_readings", "ClearedAt", "TEXT NULL");
+        await EnsureColumnAsync("sensor_readings", "RecoveredAt", "TEXT NULL");
+    }
+
+    private async Task EnsureColumnAsync(string tableName, string columnName, string definition)
+    {
+        var columns = await _db.QueryAsync<TableColumnInfo>($"PRAGMA table_info('{tableName}')");
+        if (columns.Any(x => string.Equals(x.Name, columnName, StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        await _db.ExecuteAsync($"ALTER TABLE {tableName} ADD COLUMN {columnName} {definition}");
+    }
+
+    private sealed class TableColumnInfo
+    {
+        [Column("name")]
+        public string Name { get; set; } = string.Empty;
     }
 }

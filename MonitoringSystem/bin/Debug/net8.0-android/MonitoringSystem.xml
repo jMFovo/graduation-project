@@ -165,12 +165,31 @@
             <inheritdoc/>
             <inheritdoc/>
             <inheritdoc/>
+            <inheritdoc/>
         </member>
         <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.ConnectionStatus">
             <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.connectionStatus"/>
         </member>
         <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.ErrorMessage">
             <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.errorMessage"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.TotalPointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.totalPointCount"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.OnlinePointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.onlinePointCount"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.OfflinePointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.offlinePointCount"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.NormalPointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.normalPointCount"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.WarningPointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.warningPointCount"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.AlarmPointCount">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.DashboardViewModel.alarmPointCount"/>
         </member>
         <member name="F:MonitoringSystem.ViewModels.DashboardViewModel.startCommand">
             <summary>The backing field for <see cref="P:MonitoringSystem.ViewModels.DashboardViewModel.StartCommand"/>.</summary>
@@ -184,11 +203,17 @@
         <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.StopCommand">
             <summary>Gets an <see cref="T:CommunityToolkit.Mvvm.Input.IAsyncRelayCommand"/> instance wrapping <see cref="M:MonitoringSystem.ViewModels.DashboardViewModel.StopAsync"/>.</summary>
         </member>
-        <member name="F:MonitoringSystem.ViewModels.DashboardViewModel.handleAlarmCommand">
-            <summary>The backing field for <see cref="P:MonitoringSystem.ViewModels.DashboardViewModel.HandleAlarmCommand"/>.</summary>
+        <member name="F:MonitoringSystem.ViewModels.DashboardViewModel.confirmAlarmCommand">
+            <summary>The backing field for <see cref="P:MonitoringSystem.ViewModels.DashboardViewModel.ConfirmAlarmCommand"/>.</summary>
         </member>
-        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.HandleAlarmCommand">
-            <summary>Gets an <see cref="T:CommunityToolkit.Mvvm.Input.IAsyncRelayCommand`1"/> instance wrapping <see cref="M:MonitoringSystem.ViewModels.DashboardViewModel.HandleAlarmAsync(MonitoringSystem.Models.TelemetrySnapshot)"/>.</summary>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.ConfirmAlarmCommand">
+            <summary>Gets an <see cref="T:CommunityToolkit.Mvvm.Input.IAsyncRelayCommand`1"/> instance wrapping <see cref="M:MonitoringSystem.ViewModels.DashboardViewModel.ConfirmAlarmAsync(MonitoringSystem.Models.TelemetrySnapshot)"/>.</summary>
+        </member>
+        <member name="F:MonitoringSystem.ViewModels.DashboardViewModel.clearAlarmCommand">
+            <summary>The backing field for <see cref="P:MonitoringSystem.ViewModels.DashboardViewModel.ClearAlarmCommand"/>.</summary>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.DashboardViewModel.ClearAlarmCommand">
+            <summary>Gets an <see cref="T:CommunityToolkit.Mvvm.Input.IAsyncRelayCommand`1"/> instance wrapping <see cref="M:MonitoringSystem.ViewModels.DashboardViewModel.ClearAlarmAsync(MonitoringSystem.Models.TelemetrySnapshot)"/>.</summary>
         </member>
         <member name="T:MonitoringSystem.ViewModels.HistoryViewModel">
             <inheritdoc/>
@@ -209,23 +234,20 @@
         <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.SelectedPoint">
             <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.selectedPoint"/>
         </member>
-        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.SelectedRangeKey">
-            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.selectedRangeKey"/>
-        </member>
         <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.SelectedRange">
             <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.selectedRange"/>
         </member>
-        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.CombinedSeries">
-            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.combinedSeries"/>
-        </member>
-        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.XAxes">
-            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.xAxes"/>
-        </member>
-        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.YAxes">
-            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.yAxes"/>
-        </member>
         <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.HasHistoryData">
             <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.hasHistoryData"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.TemperatureStats">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.temperatureStats"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.HumidityStats">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.humidityStats"/>
+        </member>
+        <member name="P:MonitoringSystem.ViewModels.HistoryViewModel.AlarmStats">
+            <inheritdoc cref="F:MonitoringSystem.ViewModels.HistoryViewModel.alarmStats"/>
         </member>
         <member name="M:MonitoringSystem.ViewModels.HistoryViewModel.OnSelectedPointChanged(MonitoringSystem.Models.MonitoringPoint)">
             <summary>Executes the logic for when <see cref="P:MonitoringSystem.ViewModels.HistoryViewModel.SelectedPoint"/> just changed.</summary>
@@ -416,6 +438,24 @@
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.ErrorMessage">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "ErrorMessage" generated properties.</summary>
         </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.TotalPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "TotalPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.OnlinePointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "OnlinePointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.OfflinePointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "OfflinePointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.NormalPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "NormalPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.WarningPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "WarningPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.AlarmPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "AlarmPointCount" generated properties.</summary>
+        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.StartDate">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "StartDate" generated properties.</summary>
         </member>
@@ -425,23 +465,20 @@
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.Summary">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "Summary" generated properties.</summary>
         </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.SelectedRangeKey">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "SelectedRangeKey" generated properties.</summary>
-        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.SelectedRange">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "SelectedRange" generated properties.</summary>
         </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.CombinedSeries">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "CombinedSeries" generated properties.</summary>
-        </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.XAxes">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "XAxes" generated properties.</summary>
-        </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.YAxes">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "YAxes" generated properties.</summary>
-        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.HasHistoryData">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "HasHistoryData" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.TemperatureStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "TemperatureStats" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.HumidityStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "HumidityStats" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.AlarmStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "AlarmStats" generated properties.</summary>
         </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangingArgs.Username">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangingEventArgs"/> instance for all "Username" generated properties.</summary>
@@ -560,6 +597,24 @@
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.ErrorMessage">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "ErrorMessage" generated properties.</summary>
         </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.TotalPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "TotalPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.OnlinePointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "OnlinePointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.OfflinePointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "OfflinePointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.NormalPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "NormalPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.WarningPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "WarningPointCount" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.AlarmPointCount">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "AlarmPointCount" generated properties.</summary>
+        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.StartDate">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "StartDate" generated properties.</summary>
         </member>
@@ -569,23 +624,20 @@
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.Summary">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "Summary" generated properties.</summary>
         </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.SelectedRangeKey">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "SelectedRangeKey" generated properties.</summary>
-        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.SelectedRange">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "SelectedRange" generated properties.</summary>
         </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.CombinedSeries">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "CombinedSeries" generated properties.</summary>
-        </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.XAxes">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "XAxes" generated properties.</summary>
-        </member>
-        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.YAxes">
-            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "YAxes" generated properties.</summary>
-        </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.HasHistoryData">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "HasHistoryData" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.TemperatureStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "TemperatureStats" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.HumidityStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "HumidityStats" generated properties.</summary>
+        </member>
+        <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.AlarmStats">
+            <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "AlarmStats" generated properties.</summary>
         </member>
         <member name="F:CommunityToolkit.Mvvm.ComponentModel.__Internals.__KnownINotifyPropertyChangedArgs.Username">
             <summary>The cached <see cref="T:System.ComponentModel.PropertyChangedEventArgs"/> instance for all "Username" generated properties.</summary>

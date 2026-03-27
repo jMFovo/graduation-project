@@ -16,11 +16,26 @@ public class AuthService : IAuthService
         await _databaseService.EnsureSeedDataAsync();
 
         var account = await _databaseService.GetUserAsync(username);
-        if (account is null || account.Password != password)
+        if (account is null)
         {
             return null;
         }
 
-        return account;
+        if (PasswordSecurity.VerifyPassword(password, account.PasswordHash, account.PasswordSalt))
+        {
+            return account;
+        }
+
+        if (account.Password == password)
+        {
+            var (hash, salt) = PasswordSecurity.HashPassword(password);
+            await _databaseService.UpdateUserPasswordAsync(account.Id, hash, salt);
+            account.PasswordHash = hash;
+            account.PasswordSalt = salt;
+            account.Password = string.Empty;
+            return account;
+        }
+
+        return null;
     }
 }
