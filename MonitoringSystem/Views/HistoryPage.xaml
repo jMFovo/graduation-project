@@ -55,19 +55,6 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Border Padding="12"
-                    BackgroundColor="#F9FAFB"
-                    Stroke="#E5E7EB"
-                    StrokeThickness="1"
-                    IsVisible="{Binding HasQueried}">
-                <VerticalStackLayout Spacing="4">
-                    <Label Text="页面说明" FontAttributes="Bold" />
-                    <Label Text="当前页面以稳定查询为主，提供历史记录、统计信息和多点位摘要。趋势图已迁移到“趋势分析”页面单独查看，以避免影响历史查询稳定性。"
-                           TextColor="#6B7280"
-                           LineBreakMode="WordWrap" />
-                </VerticalStackLayout>
-            </Border>
-
             <Label Text="暂无历史数据，请先在实时监控中采集后再查询。"
                    TextColor="Gray"
                    IsVisible="{Binding HasHistoryData, Converter={StaticResource InverseBoolConverter}}" />

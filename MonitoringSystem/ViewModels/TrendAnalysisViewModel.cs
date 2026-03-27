@@ -1,0 +1,111 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using MonitoringSystem.Models;
+using MonitoringSystem.Services;
+using System.Collections.ObjectModel;
+
+namespace MonitoringSystem.ViewModels;
+
+public partial class TrendAnalysisViewModel : BaseViewModel
+{
+    private readonly ILocalDatabaseService _databaseService;
+    private bool _isLoading;
+
+    [ObservableProperty]
+    private MonitoringPoint? selectedPoint;
+
+    [ObservableProperty]
+    private RangeOption? selectedRange;
+
+    [ObservableProperty]
+    private string summary = "请选择点位并点击“生成趋势图”。";
+
+    [ObservableProperty]
+    private string temperatureStats = "温度统计：--";
+
+    [ObservableProperty]
+    private string humidityStats = "湿度统计：--";
+
+    [ObservableProperty]
+    private bool hasChartData;
+
+    public ObservableCollection<MonitoringPoint> Points { get; } = [];
+    public ObservableCollection<SimpleHistoryChartPoint> ChartPoints { get; } = [];
+    public ObservableCollection<RangeOption> RangeOptions { get; } =
+    [
+        new RangeOption("近10分钟", TimeSpan.FromMinutes(10)),
+        new RangeOption("近1小时", TimeSpan.FromHours(1)),
+        new RangeOption("近1天", TimeSpan.FromDays(1)),
+        new RangeOption("近半个月", TimeSpan.FromDays(15))
+    ];
+
+    public TrendAnalysisViewModel(ILocalDatabaseService databaseService)
+    {
+        _databaseService = databaseService;
+        Title = "趋势分析";
+    }
+
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        if (_isLoading)
+        {
+            return;
+        }
+
+        _isLoading = true;
+
+        var points = await _databaseService.GetPointsAsync();
+        Points.Clear();
+        foreach (var point in points)
+        {
+            Points.Add(point);
+        }
+
+        SelectedRange ??= RangeOptions.FirstOrDefault();
+        SelectedPoint ??= Points.FirstOrDefault();
+
+        _isLoading = false;
+    }
+
+    [RelayCommand]
+    private async Task BuildChartAsync()
+    {
+        if (SelectedPoint is null || SelectedRange is null)
+        {
+            Summary = "请先选择点位和时间范围。";
+            return;
+        }
+
+        var end = DateTime.Now;
+        var start = end - SelectedRange.Range;
+        var rows = await _databaseService.QueryReadingsAsync(start, end, SelectedPoint.Id);
+
+        ChartPoints.Clear();
+        foreach (var row in rows.OrderBy(x => x.Timestamp))
+        {
+            ChartPoints.Add(new SimpleHistoryChartPoint
+            {
+                Timestamp = row.Timestamp,
+                Temperature = row.Temperature,
+                Humidity = row.Humidity
+            });
+        }
+
+        HasChartData = ChartPoints.Count > 0;
+
+        if (!HasChartData)
+        {
+            Summary = $"{SelectedPoint.Name} 在 {SelectedRange.Label} 内暂无趋势数据。";
+            TemperatureStats = "温度统计：--";
+            HumidityStats = "湿度统计：--";
+            return;
+        }
+
+        TemperatureStats = $"温度统计：最大 {rows.Max(x => x.Temperature):F1} ℃ | 最小 {rows.Min(x => x.Temperature):F1} ℃ | 平均 {rows.Average(x => x.Temperature):F1} ℃";
+        HumidityStats = $"湿度统计：最大 {rows.Max(x => x.Humidity):F1} % | 最小 {rows.Min(x => x.Humidity):F1} % | 平均 {rows.Average(x => x.Humidity):F1} %";
+        Summary = $"{SelectedPoint.Name} | {SelectedRange.Label} | 共 {rows.Count} 条趋势数据";
+    }
+
+    public sealed record RangeOption(string Label, TimeSpan Range);
+}

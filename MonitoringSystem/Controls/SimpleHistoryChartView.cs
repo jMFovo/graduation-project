@@ -2,6 +2,7 @@ using Microsoft.Maui.Controls;
 using Microsoft.Maui.Graphics;
 using MonitoringSystem.Models;
 using System.Collections;
+using System.Collections.Specialized;
 
 namespace MonitoringSystem.Controls;
 
@@ -12,7 +13,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         typeof(IEnumerable),
         typeof(SimpleHistoryChartView),
         null,
-        propertyChanged: OnChartPropertyChanged);
+        propertyChanged: OnItemsSourceChanged);
 
     public static readonly BindableProperty EmptyTextProperty = BindableProperty.Create(
         nameof(EmptyText),
@@ -20,6 +21,8 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         typeof(SimpleHistoryChartView),
         "暂无图表数据",
         propertyChanged: OnChartPropertyChanged);
+
+    private INotifyCollectionChanged? _observableItemsSource;
 
     public IEnumerable? ItemsSource
     {
@@ -88,12 +91,49 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         canvas.RestoreState();
     }
 
+    private static void OnItemsSourceChanged(BindableObject bindable, object? oldValue, object? newValue)
+    {
+        if (bindable is not SimpleHistoryChartView view)
+        {
+            return;
+        }
+
+        view.DetachCollectionChanged(oldValue);
+        view.AttachCollectionChanged(newValue);
+        view.Invalidate();
+    }
+
     private static void OnChartPropertyChanged(BindableObject bindable, object? oldValue, object? newValue)
     {
         if (bindable is SimpleHistoryChartView view)
         {
             view.Invalidate();
         }
+    }
+
+    private void AttachCollectionChanged(object? source)
+    {
+        _observableItemsSource = source as INotifyCollectionChanged;
+        if (_observableItemsSource is not null)
+        {
+            _observableItemsSource.CollectionChanged += OnItemsCollectionChanged;
+        }
+    }
+
+    private void DetachCollectionChanged(object? source)
+    {
+        var observable = source as INotifyCollectionChanged ?? _observableItemsSource;
+        if (observable is not null)
+        {
+            observable.CollectionChanged -= OnItemsCollectionChanged;
+        }
+
+        _observableItemsSource = null;
+    }
+
+    private void OnItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        MainThread.BeginInvokeOnMainThread(Invalidate);
     }
 
     private static void DrawAxes(ICanvas canvas, RectF plot)

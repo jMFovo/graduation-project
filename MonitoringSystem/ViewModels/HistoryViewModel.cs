@@ -67,7 +67,7 @@ public partial class HistoryViewModel : BaseViewModel
     {
         if (value is not null && !_isLoading)
         {
-            _ = RefreshListOnlyAsync();
+            _ = RefreshAsync(includeComparison: false);
         }
     }
 
@@ -79,7 +79,7 @@ public partial class HistoryViewModel : BaseViewModel
         }
 
         ApplyRange(value.Range);
-        _ = RefreshListOnlyAsync();
+        _ = RefreshAsync(includeComparison: HasQueried);
     }
 
     [RelayCommand]
@@ -104,7 +104,7 @@ public partial class HistoryViewModel : BaseViewModel
         HasQueried = false;
         _isLoading = false;
 
-        await RefreshListOnlyAsync();
+        await RefreshAsync(includeComparison: false);
     }
 
     [RelayCommand]
@@ -141,11 +141,6 @@ public partial class HistoryViewModel : BaseViewModel
 
         await File.WriteAllTextAsync(file, sb.ToString(), Encoding.UTF8);
         Summary = $"已导出 {SelectedPoint.Name} 在 {GetRangeLabel()} 内的历史数据：{file}";
-    }
-
-    private async Task RefreshListOnlyAsync()
-    {
-        await RefreshAsync(includeComparison: false);
     }
 
     private async Task RefreshAsync(bool includeComparison)

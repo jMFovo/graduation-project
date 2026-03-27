@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:MonitoringSystem.Controls"
+             x:Class="MonitoringSystem.Views.TrendAnalysisPage"
+             Title="趋势分析">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+            <Label Text="趋势分析" FontSize="24" FontAttributes="Bold" />
+
+            <Picker Title="请选择点位"
+                    ItemsSource="{Binding Points}"
+                    SelectedItem="{Binding SelectedPoint}">
+                <Picker.ItemDisplayBinding>
+                    <Binding Path="Name" />
+                </Picker.ItemDisplayBinding>
+            </Picker>
+
+            <Picker Title="请选择时间范围"
+                    ItemsSource="{Binding RangeOptions}"
+                    SelectedItem="{Binding SelectedRange}">
+                <Picker.ItemDisplayBinding>
+                    <Binding Path="Label" />
+                </Picker.ItemDisplayBinding>
+            </Picker>
+
+            <Button Text="生成趋势图" Command="{Binding BuildChartCommand}" />
+
+            <Border Padding="12" BackgroundColor="#F9FAFB" Stroke="#E5E7EB" StrokeThickness="1">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding Summary}" TextColor="#4B5563" />
+                    <Label Text="{Binding TemperatureStats}" TextColor="#1F2937" />
+                    <Label Text="{Binding HumidityStats}" TextColor="#1F2937" />
+                </VerticalStackLayout>
+            </Border>
+
+            <controls:SimpleHistoryChartView ItemsSource="{Binding ChartPoints}"
+                                             EmptyText="暂无趋势数据，请先生成趋势图。"
+                                             HeightRequest="380" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

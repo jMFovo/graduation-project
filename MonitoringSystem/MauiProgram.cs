@@ -1,12 +1,8 @@
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Maui;
 using Microsoft.Extensions.Logging;
 using MonitoringSystem.Models;
 using MonitoringSystem.Services;
 using MonitoringSystem.ViewModels;
 using MonitoringSystem.Views;
-using SkiaSharp;
-using SkiaSharp.Views.Maui.Controls.Hosting;
 
 namespace MonitoringSystem;
 
@@ -15,18 +11,9 @@ public static class MauiProgram
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
-        var chartTypeface = LoadChartTypeface();
 
         builder
             .UseMauiApp<App>()
-            .UseSkiaSharp()
-            .UseLiveCharts(config =>
-            {
-                if (chartTypeface is not null)
-                {
-                    config.HasGlobalSKTypeface(chartTypeface);
-                }
-            })
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -45,12 +32,14 @@ public static class MauiProgram
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<DashboardViewModel>();
         builder.Services.AddTransient<HistoryViewModel>();
+        builder.Services.AddTransient<TrendAnalysisViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<AdminViewModel>();
 
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<DashboardPage>();
         builder.Services.AddTransient<HistoryPage>();
+        builder.Services.AddTransient<TrendAnalysisPage>();
         builder.Services.AddTransient<SettingsPage>();
         builder.Services.AddTransient<AdminPage>();
         builder.Services.AddTransient<AppShell>();
@@ -60,18 +49,5 @@ public static class MauiProgram
 #endif
 
         return builder.Build();
-    }
-
-    private static SKTypeface? LoadChartTypeface()
-    {
-        try
-        {
-            using var stream = FileSystem.OpenAppPackageFileAsync("msyh.ttc").GetAwaiter().GetResult();
-            return SKTypeface.FromStream(stream);
-        }
-        catch
-        {
-            return null;
-        }
     }
 }
