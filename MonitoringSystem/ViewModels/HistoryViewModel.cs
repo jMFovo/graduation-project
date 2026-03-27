@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MonitoringSystem.Models;
 using MonitoringSystem.Services;
@@ -32,13 +32,13 @@ public partial class HistoryViewModel : BaseViewModel
     private bool hasHistoryData;
 
     [ObservableProperty]
-    private string temperatureStats = "温度统计：--";
+    private string temperatureStats = "温度统计：-";
 
     [ObservableProperty]
-    private string humidityStats = "湿度统计：--";
+    private string humidityStats = "湿度统计：-";
 
     [ObservableProperty]
-    private string alarmStats = "报警统计：--";
+    private string alarmStats = "报警统计：-";
 
     public ObservableCollection<MonitoringPoint> Points { get; } = [];
     public ObservableCollection<HistoryReadingViewItem> Items { get; } = [];
@@ -130,7 +130,19 @@ public partial class HistoryViewModel : BaseViewModel
         }
 
         var rows = await _databaseService.QueryReadingsAsync(StartDate, EndDate, SelectedPoint.Id);
-        var file = Path.Combine(FileSystem.AppDataDirectory, $"history_{SelectedPoint.Name}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        if (rows.Count == 0)
+        {
+            Summary = "当前查询范围内没有可导出的历史数据。";
+            return;
+        }
+
+        var safePointName = string.Concat(SelectedPoint.Name.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
+        if (string.IsNullOrWhiteSpace(safePointName))
+        {
+            safePointName = $"point_{SelectedPoint.Id}";
+        }
+
+        var file = Path.Combine(FileSystem.CacheDirectory, $"history_{safePointName}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
 
         var sb = new StringBuilder();
         sb.AppendLine("Id,PointName,Timestamp,Temperature,Humidity,AlarmLevel,AlarmStatus,HandledBy,HandledAt,ClearedBy,ClearedAt,RecoveredAt,Synced");
@@ -140,7 +152,13 @@ public partial class HistoryViewModel : BaseViewModel
         }
 
         await File.WriteAllTextAsync(file, sb.ToString(), Encoding.UTF8);
-        Summary = $"已导出 {SelectedPoint.Name} 在 {GetRangeLabel()} 内的历史数据：{file}";
+        await Share.Default.RequestAsync(new ShareFileRequest
+        {
+            Title = $"分享 {SelectedPoint.Name} 历史数据",
+            File = new ShareFile(file)
+        });
+
+        Summary = $"已生成 {SelectedPoint.Name} 在 {GetRangeLabel()} 内的历史数据 CSV，并打开系统分享。";
     }
 
     private async Task RefreshAsync(bool includeComparison)
@@ -158,13 +176,13 @@ public partial class HistoryViewModel : BaseViewModel
         HasHistoryData = rows.Count > 0;
 
         TemperatureStats = rows.Count == 0
-            ? "温度统计：--"
+            ? "温度统计：-"
             : $"温度统计：最大 {rows.Max(x => x.Temperature):F1} ℃ | 最小 {rows.Min(x => x.Temperature):F1} ℃ | 平均 {rows.Average(x => x.Temperature):F1} ℃";
         HumidityStats = rows.Count == 0
-            ? "湿度统计：--"
+            ? "湿度统计：-"
             : $"湿度统计：最大 {rows.Max(x => x.Humidity):F1} % | 最小 {rows.Min(x => x.Humidity):F1} % | 平均 {rows.Average(x => x.Humidity):F1} %";
         AlarmStats = rows.Count == 0
-            ? "报警统计：--"
+            ? "报警统计：-"
             : $"报警统计：当前列表中报警级记录 {rows.Count(x => x.AlarmLevel == AlarmLevel.Alarm)} 条，预警级记录 {rows.Count(x => x.AlarmLevel == AlarmLevel.Warning)} 条";
 
         if (includeComparison)
@@ -189,9 +207,9 @@ public partial class HistoryViewModel : BaseViewModel
         HasQueried = false;
         Items.Clear();
         ComparisonLines.Clear();
-        TemperatureStats = "温度统计：--";
-        HumidityStats = "湿度统计：--";
-        AlarmStats = "报警统计：--";
+        TemperatureStats = "温度统计：-";
+        HumidityStats = "湿度统计：-";
+        AlarmStats = "报警统计：-";
     }
 
     private void FillHistoryItems(List<SensorReading> rows, ThresholdSetting threshold)
