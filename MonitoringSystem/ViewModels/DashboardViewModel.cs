@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MonitoringSystem.Models;
 using MonitoringSystem.Services;
@@ -43,6 +43,9 @@ public partial class DashboardViewModel : BaseViewModel
 
     [ObservableProperty]
     private int alarmPointCount;
+
+    [ObservableProperty]
+    private string currentDutyInfo = "当前无值班安排";
 
     public ObservableCollection<TelemetrySnapshot> RealtimeItems { get; } = [];
 
@@ -108,6 +111,8 @@ public partial class DashboardViewModel : BaseViewModel
                 var item = RealtimeItems[i];
                 item.IsOnline = false;
                 item.ErrorText = "监控已停止";
+                item.NotificationPauseText = string.Empty;
+                item.IsNotificationPaused = false;
                 RealtimeItems[i] = item;
             }
 
@@ -127,6 +132,14 @@ public partial class DashboardViewModel : BaseViewModel
             {
                 var points = await _databaseService.GetPointsAsync();
                 var weeklyAlarmCounts = await _databaseService.GetAlarmCountByPointAsync(DateTime.Now.AddDays(-7), DateTime.Now);
+                var currentDuty = await _databaseService.GetCurrentDutyScheduleAsync(DateTime.Now);
+
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    CurrentDutyInfo = currentDuty is null
+                        ? "当前无值班安排"
+                        : $"当前值班：{currentDuty.Username}（{currentDuty.ShiftName}）";
+                });
 
                 foreach (var point in points)
                 {
@@ -149,12 +162,38 @@ public partial class DashboardViewModel : BaseViewModel
                                 snapshot.Temperature,
                                 snapshot.Humidity);
 
-                            snapshot.AlarmRecordStatus = activeAlarmRecord.Status;
+                            if (activeAlarmRecord is not null && string.IsNullOrWhiteSpace(activeAlarmRecord.AssignedUsername) && currentDuty is not null)
+                            {
+                                var responseDeadline = snapshot.Timestamp.AddMinutes(10);
+                                var resolveDeadline = snapshot.Timestamp.AddMinutes(30);
+                                await _databaseService.AssignActiveAlarmAsync(
+                                    point.Id,
+                                    currentDuty.UserId,
+                                    currentDuty.Username,
+                                    snapshot.Timestamp,
+                                    responseDeadline,
+                                    resolveDeadline);
+
+                                activeAlarmRecord = await _databaseService.GetActiveAlarmAsync(point.Id);
+                            }
+
+                            if (activeAlarmRecord is not null)
+                            {
+                                snapshot.AlarmRecordStatus = activeAlarmRecord.Status;
+                                snapshot.AssignedDutyUserName = activeAlarmRecord.AssignedUsername;
+                                snapshot.ResponseDeadline = activeAlarmRecord.ResponseDeadline;
+                                snapshot.ResolveDeadline = activeAlarmRecord.ResolveDeadline;
+                                snapshot.DutyShiftName = currentDuty?.ShiftName ?? string.Empty;
+                            }
                         }
                         else
                         {
                             await RecoverIfNeededAsync(point.Id, snapshot.Timestamp);
                             snapshot.AlarmRecordStatus = AlarmRecordStatus.None;
+                            snapshot.AssignedDutyUserName = string.Empty;
+                            snapshot.ResponseDeadline = null;
+                            snapshot.ResolveDeadline = null;
+                            snapshot.DutyShiftName = string.Empty;
                         }
 
                         ApplyAlarmUiState(snapshot);
@@ -186,13 +225,16 @@ public partial class DashboardViewModel : BaseViewModel
 
                         if (snapshot.AlarmLevel == AlarmLevel.Warning && ShouldNotifyWarning(snapshot.PointId))
                         {
-                            await _notificationService.NotifyAsync("预警", $"{snapshot.PointName} 温湿度预警，请及时关注。");
+                            await _notificationService.NotifyAsync("预警", $"{snapshot.PointName} 温湿度进入预警范围，请及时关注。");
                         }
 
                         if (snapshot.AlarmLevel == AlarmLevel.Alarm &&
                             ShouldNotifyAlarm(snapshot.PointId, snapshot.Timestamp, notifyInterval))
                         {
-                            await _notificationService.NotifyAsync("报警", $"{snapshot.PointName} 温湿度报警，请尽快处理。");
+                            var assignedTo = string.IsNullOrWhiteSpace(snapshot.AssignedDutyUserName)
+                                ? "当前未分派责任人"
+                                : $"责任人：{snapshot.AssignedDutyUserName}";
+                            await _notificationService.NotifyAsync("报警", $"{snapshot.PointName} 温湿度报警，请尽快处理。{assignedTo}");
                         }
                     }
                     catch (Exception ex)
@@ -437,6 +479,10 @@ public partial class DashboardViewModel : BaseViewModel
         existing.Timestamp = DateTime.Now;
         existing.NotificationPauseText = string.Empty;
         existing.IsNotificationPaused = false;
+        existing.AssignedDutyUserName = string.Empty;
+        existing.ResponseDeadline = null;
+        existing.ResolveDeadline = null;
+        existing.DutyShiftName = string.Empty;
         return existing;
     }
 

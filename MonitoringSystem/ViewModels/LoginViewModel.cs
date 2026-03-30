@@ -71,7 +71,7 @@ public partial class LoginViewModel : BaseViewModel
             return;
         }
 
-        _session.Login(user.Username, user.Role);
+        _session.Login(user.Id, user.Username, user.Role, user.CanDuty, user.DutyGroup);
         SaveRememberedUsername();
 
         await _db.AddAuditLogAsync(new AuditLog

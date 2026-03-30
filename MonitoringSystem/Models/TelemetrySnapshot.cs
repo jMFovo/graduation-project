@@ -19,6 +19,24 @@ public sealed class TelemetrySnapshot
     public bool IsNotificationPaused { get; set; }
     public string NotificationPauseText { get; set; } = string.Empty;
     public string ErrorText { get; set; } = string.Empty;
+    public string AssignedDutyUserName { get; set; } = string.Empty;
+    public string DutyShiftName { get; set; } = string.Empty;
+    public DateTime? ResponseDeadline { get; set; }
+    public DateTime? ResolveDeadline { get; set; }
+
+    public string DutyAssignmentText => string.IsNullOrWhiteSpace(AssignedDutyUserName)
+        ? "当前未分派责任人"
+        : string.IsNullOrWhiteSpace(DutyShiftName)
+            ? $"责任人: {AssignedDutyUserName}"
+            : $"责任人: {AssignedDutyUserName}（{DutyShiftName}）";
+
+    public string ResponseDeadlineText => ResponseDeadline.HasValue
+        ? $"响应时限: {ResponseDeadline:MM-dd HH:mm}"
+        : string.Empty;
+
+    public string ResolveDeadlineText => ResolveDeadline.HasValue
+        ? $"解除时限: {ResolveDeadline:MM-dd HH:mm}"
+        : string.Empty;
 
     public string DisplayStatus => !IsOnline
         ? "Offline"

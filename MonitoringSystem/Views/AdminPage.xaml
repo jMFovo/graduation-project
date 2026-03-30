@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:MonitoringSystem.Models"
@@ -15,6 +15,9 @@
                         IsEnabled="{Binding IsAdmin}" />
                 <Button Text="用户管理"
                         Command="{Binding ShowUserCommand}"
+                        IsEnabled="{Binding IsAdmin}" />
+                <Button Text="值班管理"
+                        Command="{Binding ShowDutyCommand}"
                         IsEnabled="{Binding IsAdmin}" />
             </HorizontalStackLayout>
 
@@ -159,6 +162,121 @@
                                         <Label Grid.Column="1"
                                                Text="{Binding Role}" />
                                     </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding ShowDutySection}"
+                    Padding="12"
+                    Stroke="#DDDDDD"
+                    StrokeThickness="1">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="值班与责任管理" FontAttributes="Bold" />
+                    <Label Text="{Binding DutyCurrentSummary}" TextColor="#4338CA" FontAttributes="Bold" />
+                    <Label Text="{Binding PendingAlarmCount, StringFormat='当前未恢复报警数：{0}'}"
+                           TextColor="#B45309"
+                           FontAttributes="Bold" />
+
+                    <Label Text="值班人员维护" FontAttributes="Bold" />
+                    <Picker Title="选择用户"
+                            ItemsSource="{Binding Users}"
+                            SelectedItem="{Binding SelectedDutyManagedUser}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Username" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
+                    <HorizontalStackLayout Spacing="12">
+                        <CheckBox IsChecked="{Binding DutyCanDuty}" />
+                        <Label Text="允许参与值班" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Entry Placeholder="联系电话" Text="{Binding DutyPhone}" Keyboard="Telephone" />
+                    <Entry Placeholder="班组名称" Text="{Binding DutyGroup}" />
+                    <Button Text="{Binding DutyUserActionText}"
+                            Command="{Binding SaveDutyUserCommand}"
+                            IsEnabled="{Binding IsAdmin}" />
+
+                    <Label Text="值班排班" FontAttributes="Bold" />
+                    <Picker Title="选择值班人员"
+                            ItemsSource="{Binding DutyUsers}"
+                            SelectedItem="{Binding SelectedScheduleUser}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Username" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
+                    <Entry Placeholder="班次名称，例如 白班/夜班"
+                           Text="{Binding DutyShiftName}" />
+                    <Label Text="开始日期时间" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <DatePicker Grid.Column="0" Date="{Binding DutyStartDate}" />
+                        <TimePicker Grid.Column="1" Time="{Binding DutyStartClock}" />
+                    </Grid>
+                    <Label Text="结束日期时间" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <DatePicker Grid.Column="0" Date="{Binding DutyEndDate}" />
+                        <TimePicker Grid.Column="1" Time="{Binding DutyEndClock}" />
+                    </Grid>
+                    <Entry Placeholder="排班备注"
+                           Text="{Binding DutyRemark}" />
+                    <Button Text="保存值班排班"
+                            Command="{Binding SaveDutyScheduleCommand}"
+                            IsEnabled="{Binding IsAdmin}" />
+
+                    <Label Text="最近排班记录" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding DutySchedules}" HeightRequest="220">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:DutySchedule">
+                                <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                        <Label Grid.Row="0" Grid.Column="0" Text="{Binding DisplayText}" FontAttributes="Bold" />
+                                        <Label Grid.Row="1" Grid.Column="0" Text="{Binding Remark}" FontSize="12" TextColor="#6B7280" />
+                                        <Button Grid.Row="0" Grid.Column="1"
+                                                Grid.RowSpan="2"
+                                                Text="删除"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.DeleteDutyScheduleCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Label Text="近7天责任统计" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding DutyStatisticsLines}" HeightRequest="180">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                    <Label Text="{Binding .}" FontSize="12" LineBreakMode="WordWrap" />
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Label Text="交接班" FontAttributes="Bold" />
+                    <Picker Title="选择接班人"
+                            ItemsSource="{Binding DutyUsers}"
+                            SelectedItem="{Binding SelectedHandoverToUser}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Username" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
+                    <Entry Placeholder="交接备注"
+                           Text="{Binding HandoverRemark}" />
+                    <Button Text="执行交接班"
+                            Command="{Binding CreateHandoverCommand}"
+                            IsEnabled="{Binding IsAdmin}" />
+
+                    <Label Text="最近交接班记录" FontAttributes="Bold" />
+                    <CollectionView ItemsSource="{Binding HandoverRecords}" HeightRequest="180">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="models:HandoverRecord">
+                                <Border Stroke="#E5E7EB" StrokeThickness="1" Padding="10" Margin="0,2">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding DisplayText}" FontAttributes="Bold" />
+                                        <Label Text="{Binding Remark}" FontSize="12" TextColor="#6B7280" />
+                                    </VerticalStackLayout>
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>

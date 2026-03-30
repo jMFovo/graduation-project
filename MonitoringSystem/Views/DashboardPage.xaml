@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:MonitoringSystem.Models"
@@ -25,6 +25,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="16" Spacing="10">
             <Label Text="{Binding ConnectionStatus}" FontAttributes="Bold" />
+            <Label Text="{Binding CurrentDutyInfo}" TextColor="#4338CA" FontAttributes="Bold" />
 
             <HorizontalStackLayout Spacing="10">
                 <Button Text="开始监控" Command="{Binding StartCommand}" />
@@ -77,7 +78,7 @@
                                Margin="0,4"
                                BorderColor="#D1D5DB"
                                CornerRadius="14"
-                               MinimumHeightRequest="245"
+                               MinimumHeightRequest="280"
                                HasShadow="False">
                             <Grid ColumnDefinitions="*,128" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="10">
                                 <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="6">
@@ -102,6 +103,14 @@
                                            Style="{StaticResource CardValueLabelStyle}" />
                                     <Label Text="{Binding AlarmLifecycleText, StringFormat='报警生命周期: {0}'}"
                                            Style="{StaticResource CardMetaLabelStyle}" />
+                                    <Label Text="{Binding DutyAssignmentText}"
+                                           Style="{StaticResource CardMetaLabelStyle}" />
+                                    <Label Text="{Binding ResponseDeadlineText}"
+                                           Style="{StaticResource CardMetaLabelStyle}"
+                                           IsVisible="{Binding ResponseDeadlineText, Converter={StaticResource StringNotEmptyConverter}}" />
+                                    <Label Text="{Binding ResolveDeadlineText}"
+                                           Style="{StaticResource CardMetaLabelStyle}"
+                                           IsVisible="{Binding ResolveDeadlineText, Converter={StaticResource StringNotEmptyConverter}}" />
                                     <Label Text="{Binding WeeklyAlarmCount, StringFormat='近7天报警次数: {0}'}"
                                            Style="{StaticResource CardMetaLabelStyle}" />
                                     <Label Text="{Binding CoolingOn, StringFormat='制冷: {0}'}"

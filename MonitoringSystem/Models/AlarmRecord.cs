@@ -30,6 +30,20 @@ public sealed class AlarmRecord
 
     public AlarmRecordStatus Status { get; set; } = AlarmRecordStatus.Unhandled;
 
+    public int? AssignedUserId { get; set; }
+
+    public string AssignedUsername { get; set; } = string.Empty;
+
+    public DateTime? AssignedAt { get; set; }
+
+    public DateTime? ResponseDeadline { get; set; }
+
+    public DateTime? ResolveDeadline { get; set; }
+
+    public bool RespondedInTime { get; set; } = true;
+
+    public bool ResolvedInTime { get; set; } = true;
+
     public double MinTemperature { get; set; }
 
     public double MaxTemperature { get; set; }

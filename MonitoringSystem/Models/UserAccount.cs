@@ -18,4 +18,10 @@ public sealed class UserAccount
     public string PasswordSalt { get; set; } = string.Empty;
 
     public UserRole Role { get; set; }
+
+    public bool CanDuty { get; set; }
+
+    public string Phone { get; set; } = string.Empty;
+
+    public string DutyGroup { get; set; } = string.Empty;
 }
