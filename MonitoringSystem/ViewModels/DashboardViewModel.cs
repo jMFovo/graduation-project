@@ -13,6 +13,7 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly IModbusService _modbusService;
     private readonly ILocalDatabaseService _databaseService;
     private readonly INotificationService _notificationService;
+    private readonly IMonitoringForegroundService _monitoringForegroundService;
     private readonly UserSession _session;
 
     private readonly Dictionary<int, DateTime> _lastAlarmNotifyTimes = [];
@@ -55,12 +56,14 @@ public partial class DashboardViewModel : BaseViewModel
         IModbusService modbusService,
         ILocalDatabaseService databaseService,
         INotificationService notificationService,
+        IMonitoringForegroundService monitoringForegroundService,
         UserSession session)
     {
         _settingsService = settingsService;
         _modbusService = modbusService;
         _databaseService = databaseService;
         _notificationService = notificationService;
+        _monitoringForegroundService = monitoringForegroundService;
         _session = session;
         Title = "实时监控";
     }
@@ -93,16 +96,18 @@ public partial class DashboardViewModel : BaseViewModel
 
         ErrorMessage = string.Empty;
         ConnectionStatus = $"已连接: {settings.ModbusIp}:{settings.ModbusPort}";
+        await _monitoringForegroundService.StartAsync("温湿度监控运行中", $"{settings.ModbusIp}:{settings.ModbusPort} 后台监控已启用");
 
         _ = Task.Run(async () => await PollLoopAsync(settings.PollingSeconds, settings.AlarmIntervalSeconds, _cts.Token));
     }
 
     [RelayCommand]
-    private Task StopAsync()
+    private async Task StopAsync()
     {
         _cts?.Cancel();
         _cts = null;
         _modbusService.Disconnect();
+        await _monitoringForegroundService.StopAsync();
         ConnectionStatus = "已停止";
         ErrorMessage = string.Empty;
 
@@ -120,8 +125,6 @@ public partial class DashboardViewModel : BaseViewModel
 
             RefreshOverview();
         });
-
-        return Task.CompletedTask;
     }
 
     private async Task PollLoopAsync(int intervalSeconds, int alarmIntervalSeconds, CancellationToken cancellationToken)
@@ -132,10 +135,17 @@ public partial class DashboardViewModel : BaseViewModel
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                if (!await EnsureConnectionAsync(cancellationToken))
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+                    continue;
+                }
+
                 // 每轮先拉取点位、近 7 天报警次数和值班安排，确保卡片信息完整。
                 var points = await _databaseService.GetPointsAsync();
                 var weeklyAlarmCounts = await _databaseService.GetAlarmCountByPointAsync(DateTime.Now.AddDays(-7), DateTime.Now);
                 var currentDuties = await _databaseService.GetCurrentDutySchedulesAsync(DateTime.Now);
+                var connectionLostThisRound = false;
 
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
@@ -255,7 +265,24 @@ public partial class DashboardViewModel : BaseViewModel
                             RefreshOverview(points.Count);
                             ErrorMessage = $"读取点位“{point.Name}”失败：{offlineSnapshot.ErrorText}";
                         });
+
+                        if (!_modbusService.IsConnected)
+                        {
+                            connectionLostThisRound = true;
+                            break;
+                        }
                     }
+                }
+
+                if (connectionLostThisRound)
+                {
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        ConnectionStatus = "连接已中断，正在重连";
+                    });
+
+                    await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+                    continue;
                 }
 
                 await Task.Delay(TimeSpan.FromSeconds(intervalSeconds), cancellationToken);
@@ -273,8 +300,40 @@ public partial class DashboardViewModel : BaseViewModel
             });
 
             _modbusService.Disconnect();
+            await _monitoringForegroundService.StopAsync();
             _cts = null;
         }
+    }
+
+    private async Task<bool> EnsureConnectionAsync(CancellationToken cancellationToken)
+    {
+        if (_modbusService.IsConnected)
+        {
+            return true;
+        }
+
+        var settings = _settingsService.Load();
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            ConnectionStatus = "连接已断开，尝试重连";
+        });
+
+        var reconnected = await _modbusService.ReconnectAsync(cancellationToken);
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (reconnected)
+            {
+                ConnectionStatus = $"已连接: {settings.ModbusIp}:{settings.ModbusPort}";
+                ErrorMessage = string.Empty;
+            }
+            else
+            {
+                ConnectionStatus = "连接失败";
+                ErrorMessage = _modbusService.LastError ?? $"无法连接到 {settings.ModbusIp}:{settings.ModbusPort}。";
+            }
+        });
+
+        return reconnected;
     }
 
     private bool ShouldNotifyAlarm(int pointId, DateTime now, TimeSpan notifyInterval)
@@ -543,3 +602,4 @@ public partial class DashboardViewModel : BaseViewModel
         AlarmPointCount = RealtimeItems.Count(x => x.IsOnline && x.AlarmLevel == AlarmLevel.Alarm);
     }
 }
+

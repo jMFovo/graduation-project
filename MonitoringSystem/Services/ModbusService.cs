@@ -2,6 +2,7 @@
 using MonitoringSystem.Models;
 
 using HslCommunication.Core;
+using HslCommunication;
 
 namespace MonitoringSystem.Services;
 
@@ -11,6 +12,7 @@ public class ModbusService : IModbusService
     private readonly IAlarmService _alarmService;
     private ModbusTcpNet? _client;
     private bool _isConnected;
+    private AppSettings? _lastSettings;
 
     public ModbusService(IAlarmService alarmService)
     {
@@ -26,6 +28,7 @@ public class ModbusService : IModbusService
         _client?.ConnectClose();
         _isConnected = false;
         LastError = null;
+        _lastSettings = settings;
 
         _client = new ModbusTcpNet(settings.ModbusIp, settings.ModbusPort, settings.Station)
         {
@@ -42,6 +45,17 @@ public class ModbusService : IModbusService
         return Task.FromResult(result.IsSuccess);
     }
 
+    public Task<bool> ReconnectAsync(CancellationToken cancellationToken = default)
+    {
+        if (_lastSettings is null)
+        {
+            LastError = "当前没有可用的连接参数，无法自动重连。";
+            return Task.FromResult(false);
+        }
+
+        return ConnectAsync(_lastSettings, cancellationToken);
+    }
+
     public Task<TelemetrySnapshot> ReadSnapshotAsync(MonitoringPoint point, ThresholdSetting threshold, CancellationToken cancellationToken = default)
     {
         if (_client is null || !_isConnected)
@@ -51,17 +65,39 @@ public class ModbusService : IModbusService
         }
 
         // 温湿度均按 float 读取，每个值占用两个保持寄存器。
-        var tempResult = _client.ReadFloat(point.TemperatureAddress.ToString());
-        if (!tempResult.IsSuccess)
+        OperateResult<float> tempResult;
+        try
         {
-            LastError = $"读取点位“{point.Name}”温度失败，地址 {point.TemperatureAddress}。{FormatMessage(tempResult.Message)}";
+            tempResult = _client.ReadFloat(point.TemperatureAddress.ToString());
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"读取点位“{point.Name}”温度失败，地址 {point.TemperatureAddress}。错误信息：{ex.Message}");
             throw new InvalidOperationException(LastError);
         }
 
-        var humResult = _client.ReadFloat(point.HumidityAddress.ToString());
+        if (!tempResult.IsSuccess)
+        {
+            var message = $"读取点位“{point.Name}”温度失败，地址 {point.TemperatureAddress}。{FormatMessage(tempResult.Message)}";
+            HandleOperationFailure(tempResult.Message, message);
+            throw new InvalidOperationException(LastError);
+        }
+
+        OperateResult<float> humResult;
+        try
+        {
+            humResult = _client.ReadFloat(point.HumidityAddress.ToString());
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"读取点位“{point.Name}”湿度失败，地址 {point.HumidityAddress}。错误信息：{ex.Message}");
+            throw new InvalidOperationException(LastError);
+        }
+
         if (!humResult.IsSuccess)
         {
-            LastError = $"读取点位“{point.Name}”湿度失败，地址 {point.HumidityAddress}。{FormatMessage(humResult.Message)}";
+            var message = $"读取点位“{point.Name}”湿度失败，地址 {point.HumidityAddress}。{FormatMessage(humResult.Message)}";
+            HandleOperationFailure(humResult.Message, message);
             throw new InvalidOperationException(LastError);
         }
 
@@ -93,31 +129,71 @@ public class ModbusService : IModbusService
         }
 
         // 线圈地址 0~3 分别对应制冷、制热、加湿、除湿。
-        var coolingResult = _client.Write("0", snapshot.CoolingOn);
+        OperateResult coolingResult;
+        try
+        {
+            coolingResult = _client.Write("0", snapshot.CoolingOn);
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"写入制冷线圈失败。错误信息：{ex.Message}");
+            throw new InvalidOperationException(LastError);
+        }
+
         if (!coolingResult.IsSuccess)
         {
-            LastError = $"写入制冷线圈失败。{FormatMessage(coolingResult.Message)}";
+            HandleOperationFailure(coolingResult.Message, $"写入制冷线圈失败。{FormatMessage(coolingResult.Message)}");
             throw new InvalidOperationException(LastError);
         }
 
-        var heatingResult = _client.Write("1", snapshot.HeatingOn);
+        OperateResult heatingResult;
+        try
+        {
+            heatingResult = _client.Write("1", snapshot.HeatingOn);
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"写入制热线圈失败。错误信息：{ex.Message}");
+            throw new InvalidOperationException(LastError);
+        }
+
         if (!heatingResult.IsSuccess)
         {
-            LastError = $"写入制热线圈失败。{FormatMessage(heatingResult.Message)}";
+            HandleOperationFailure(heatingResult.Message, $"写入制热线圈失败。{FormatMessage(heatingResult.Message)}");
             throw new InvalidOperationException(LastError);
         }
 
-        var humidifierResult = _client.Write("2", snapshot.HumidifierOn);
+        OperateResult humidifierResult;
+        try
+        {
+            humidifierResult = _client.Write("2", snapshot.HumidifierOn);
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"写入加湿线圈失败。错误信息：{ex.Message}");
+            throw new InvalidOperationException(LastError);
+        }
+
         if (!humidifierResult.IsSuccess)
         {
-            LastError = $"写入加湿线圈失败。{FormatMessage(humidifierResult.Message)}";
+            HandleOperationFailure(humidifierResult.Message, $"写入加湿线圈失败。{FormatMessage(humidifierResult.Message)}");
             throw new InvalidOperationException(LastError);
         }
 
-        var dehumidifierResult = _client.Write("3", snapshot.DehumidifierOn);
+        OperateResult dehumidifierResult;
+        try
+        {
+            dehumidifierResult = _client.Write("3", snapshot.DehumidifierOn);
+        }
+        catch (Exception ex)
+        {
+            MarkDisconnected($"写入除湿线圈失败。错误信息：{ex.Message}");
+            throw new InvalidOperationException(LastError);
+        }
+
         if (!dehumidifierResult.IsSuccess)
         {
-            LastError = $"写入除湿线圈失败。{FormatMessage(dehumidifierResult.Message)}";
+            HandleOperationFailure(dehumidifierResult.Message, $"写入除湿线圈失败。{FormatMessage(dehumidifierResult.Message)}");
             throw new InvalidOperationException(LastError);
         }
 
@@ -136,5 +212,41 @@ public class ModbusService : IModbusService
     {
         return string.IsNullOrWhiteSpace(message) ? string.Empty : $"错误信息：{message}";
     }
+
+    private void HandleOperationFailure(string? sourceMessage, string userMessage)
+    {
+        if (IsConnectionFailure(sourceMessage))
+        {
+            MarkDisconnected(userMessage);
+            return;
+        }
+
+        LastError = userMessage;
+    }
+
+    private void MarkDisconnected(string message)
+    {
+        LastError = message;
+        _isConnected = false;
+        _client?.ConnectClose();
+    }
+
+    private static bool IsConnectionFailure(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        var value = message.ToLowerInvariant();
+        return value.Contains("connection abort")
+               || value.Contains("connection reset")
+               || value.Contains("forcibly closed")
+               || value.Contains("socket")
+               || value.Contains("timed out")
+               || value.Contains("broken pipe")
+               || value.Contains("network");
+    }
 }
+
 

@@ -29,6 +29,11 @@ public static class MauiProgram
         builder.Services.AddSingleton<IAlarmService, AlarmService>();
         builder.Services.AddSingleton<IModbusService, ModbusService>();
         builder.Services.AddSingleton<INotificationService, NotificationService>();
+#if ANDROID
+        builder.Services.AddSingleton<IMonitoringForegroundService, AndroidMonitoringForegroundService>();
+#else
+        builder.Services.AddSingleton<IMonitoringForegroundService, MonitoringForegroundService>();
+#endif
 
         builder.Services.AddTransient<LoginViewModel>();
         builder.Services.AddTransient<DashboardViewModel>();

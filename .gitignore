@@ -1,6 +1,7 @@
 .vs/
 bin/
 obj/
+Paper/
 *.user
 *.suo
 *.db
@@ -8,3 +9,4 @@ obj/
 *.db-wal
 *.apk
 *.pdb
+*.doc

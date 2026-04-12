@@ -441,7 +441,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task AddUserAsync()
     {
-        // 新增用户时直接写入哈希密码，不在数据库保留明文。
+        // 新增用户时写入哈希密码
         if (string.IsNullOrWhiteSpace(NewUsername) || string.IsNullOrWhiteSpace(NewPassword))
         {
             Status = "请输入新用户的账号和密码。";
