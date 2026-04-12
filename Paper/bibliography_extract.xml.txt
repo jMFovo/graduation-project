@@ -1,7 +1,0 @@
-<?xml version="1.0" standalone="no"?><b:Sources xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography" xmlns="http://schemas.openxmlformats.org/officeDocument/2006/bibliography" SelectedStyle="\APASixthEditionOfficeOnline.xsl" StyleName="APA" Version="6"></b:Sources>
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<ds:datastoreItem ds:itemID="{8BDB8263-CDBC-4B0A-A2A7-A623DBC75F4B}" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/cus
-tomXml"><ds:schemaRefs><ds:schemaRef ds:uri="http://schemas.openxmlformats.org/officeDocument/2006/bibliography"/></ds:schemaRefs></ds:datastoreItem>
-Microsoft Word 97-2003 
-MSWordDoc
-Word.Document.8
