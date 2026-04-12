@@ -3,6 +3,7 @@ using MonitoringSystem.Views;
 
 namespace MonitoringSystem;
 
+// 应用入口，负责初始化数据库并在登录页与主壳之间切换。
 public partial class App : Application
 {
     private readonly IServiceProvider _serviceProvider;
@@ -35,3 +36,5 @@ public partial class App : Application
         return Task.CompletedTask;
     }
 }
+
+

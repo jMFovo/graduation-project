@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 
 namespace MonitoringSystem.ViewModels;
 
+// 实时监控页的核心 ViewModel，负责轮询、报警、联动与总览统计。
 public partial class DashboardViewModel : BaseViewModel
 {
     private readonly ISettingsService _settingsService;
@@ -72,6 +73,7 @@ public partial class DashboardViewModel : BaseViewModel
             return;
         }
 
+        // 每次重新开始监控前清空上一轮的通知节流状态。
         _cts = new CancellationTokenSource();
         _lastAlarmNotifyTimes.Clear();
         _alarmMuteUntilTimes.Clear();
@@ -130,15 +132,16 @@ public partial class DashboardViewModel : BaseViewModel
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                // 每轮先拉取点位、近 7 天报警次数和值班安排，确保卡片信息完整。
                 var points = await _databaseService.GetPointsAsync();
                 var weeklyAlarmCounts = await _databaseService.GetAlarmCountByPointAsync(DateTime.Now.AddDays(-7), DateTime.Now);
-                var currentDuty = await _databaseService.GetCurrentDutyScheduleAsync(DateTime.Now);
+                var currentDuties = await _databaseService.GetCurrentDutySchedulesAsync(DateTime.Now);
 
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    CurrentDutyInfo = currentDuty is null
+                    CurrentDutyInfo = currentDuties.Count == 0
                         ? "当前无值班安排"
-                        : $"当前值班：{currentDuty.Username}（{currentDuty.ShiftName}）";
+                        : $"当前值班：{string.Join("；", currentDuties.Take(3).Select(x => $"{x.PointName}-{x.Username}（{x.ShiftName}）"))}";
                 });
 
                 foreach (var point in points)
@@ -151,10 +154,12 @@ public partial class DashboardViewModel : BaseViewModel
                         snapshot.LastSeenAt = snapshot.Timestamp;
                         snapshot.ErrorText = string.Empty;
                         snapshot.WeeklyAlarmCount = weeklyAlarmCounts.GetValueOrDefault(point.Id);
+                        var currentDuty = currentDuties.FirstOrDefault(x => x.PointId == point.Id);
 
                         AlarmRecord? activeAlarmRecord = null;
                         if (snapshot.AlarmLevel == AlarmLevel.Alarm)
                         {
+                            // 报警时创建或更新活动事件，并在首次报警时自动分派当前值班人。
                             activeAlarmRecord = await _databaseService.UpsertActiveAlarmAsync(
                                 point.Id,
                                 point.Name,
@@ -188,6 +193,7 @@ public partial class DashboardViewModel : BaseViewModel
                         }
                         else
                         {
+                            // 状态恢复为非报警时，尝试结束仍处于活动中的报警事件。
                             await RecoverIfNeededAsync(point.Id, snapshot.Timestamp);
                             snapshot.AlarmRecordStatus = AlarmRecordStatus.None;
                             snapshot.AssignedDutyUserName = string.Empty;
@@ -209,8 +215,10 @@ public partial class DashboardViewModel : BaseViewModel
                             AlarmLevel = snapshot.AlarmLevel,
                             AlarmRecordId = activeAlarmRecord?.Id,
                             AlarmRecordStatus = snapshot.AlarmRecordStatus,
+                            HandledByUserId = activeAlarmRecord?.ConfirmedByUserId,
                             HandledBy = activeAlarmRecord?.ConfirmedBy ?? string.Empty,
                             HandledAt = activeAlarmRecord?.ConfirmedAt,
+                            ClearedByUserId = activeAlarmRecord?.ClearedByUserId,
                             ClearedBy = activeAlarmRecord?.ClearedBy ?? string.Empty,
                             ClearedAt = activeAlarmRecord?.ClearedAt,
                             RecoveredAt = activeAlarmRecord?.RecoveredAt,
@@ -219,6 +227,7 @@ public partial class DashboardViewModel : BaseViewModel
 
                         MainThread.BeginInvokeOnMainThread(() =>
                         {
+                            // 统一在主线程更新集合，避免跨线程修改界面数据源。
                             UpsertSnapshot(snapshot);
                             RefreshOverview(points.Count);
                         });
@@ -270,6 +279,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private bool ShouldNotifyAlarm(int pointId, DateTime now, TimeSpan notifyInterval)
     {
+        // 已解除或仍处于“已确认静默期”内的报警不重复推送。
         if (_clearedAlarmPoints.Contains(pointId))
         {
             return false;
@@ -297,6 +307,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private bool ShouldNotifyWarning(int pointId)
     {
+        // 预警只在首次进入区间时提醒一次。
         if (_warningNotifiedPoints.Contains(pointId))
         {
             return false;
@@ -316,12 +327,13 @@ public partial class DashboardViewModel : BaseViewModel
 
         var handledBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
         var handledAt = DateTime.Now;
-        var updated = await _databaseService.ConfirmActiveAlarmAsync(snapshot.PointId, handledBy, handledAt);
+        var updated = await _databaseService.ConfirmActiveAlarmAsync(snapshot.PointId, _session.UserId > 0 ? _session.UserId : null, handledBy, handledAt);
         if (!updated)
         {
             return;
         }
 
+        // 确认后暂时静默 30 分钟，给现场处理留出时间窗口。
         var muteUntil = handledAt.AddMinutes(30);
         _alarmMuteUntilTimes[snapshot.PointId] = muteUntil;
 
@@ -337,6 +349,7 @@ public partial class DashboardViewModel : BaseViewModel
         await _databaseService.AddAuditLogAsync(new AuditLog
         {
             Timestamp = handledAt,
+            UserId = _session.UserId > 0 ? _session.UserId : null,
             Username = handledBy,
             Action = "ConfirmAlarm",
             Detail = $"PointId={snapshot.PointId};HandledBy={handledBy};Until={muteUntil:yyyy-MM-dd HH:mm:ss}"
@@ -353,12 +366,13 @@ public partial class DashboardViewModel : BaseViewModel
 
         var clearedBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
         var clearedAt = DateTime.Now;
-        var updated = await _databaseService.ClearActiveAlarmAsync(snapshot.PointId, clearedBy, clearedAt);
+        var updated = await _databaseService.ClearActiveAlarmAsync(snapshot.PointId, _session.UserId > 0 ? _session.UserId : null, clearedBy, clearedAt);
         if (!updated)
         {
             return;
         }
 
+        // 手动解除后不再推送同一轮报警，直到状态真正恢复正常。
         _clearedAlarmPoints.Add(snapshot.PointId);
 
         var current = RealtimeItems.FirstOrDefault(x => x.PointId == snapshot.PointId);
@@ -372,6 +386,7 @@ public partial class DashboardViewModel : BaseViewModel
         await _databaseService.AddAuditLogAsync(new AuditLog
         {
             Timestamp = clearedAt,
+            UserId = _session.UserId > 0 ? _session.UserId : null,
             Username = clearedBy,
             Action = "ClearAlarm",
             Detail = $"PointId={snapshot.PointId};ClearedBy={clearedBy}"
@@ -386,6 +401,7 @@ public partial class DashboardViewModel : BaseViewModel
             return;
         }
 
+        // 报警闭环结束后清理本地点位级缓存状态。
         _clearedAlarmPoints.Remove(pointId);
         _alarmMuteUntilTimes.Remove(pointId);
         _lastAlarmNotifyTimes.Remove(pointId);
@@ -393,6 +409,7 @@ public partial class DashboardViewModel : BaseViewModel
         await _databaseService.AddAuditLogAsync(new AuditLog
         {
             Timestamp = recoveredAt,
+            UserId = _session.UserId > 0 ? _session.UserId : null,
             Username = string.IsNullOrWhiteSpace(_session.Username) ? "system" : _session.Username,
             Action = "RecoverAlarm",
             Detail = $"PointId={pointId};AlarmRecordId={recovered.Id}"
@@ -401,6 +418,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void ApplyAlarmUiState(TelemetrySnapshot snapshot)
     {
+        // 根据在线状态和报警生命周期，为卡片生成提示文字与按钮状态。
         if (!snapshot.IsOnline)
         {
             snapshot.IsNotificationPaused = false;
@@ -454,6 +472,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private TelemetrySnapshot BuildOfflineSnapshot(MonitoringPoint point, int weeklyAlarmCount, string errorText)
     {
+        // 读点失败时保留旧卡片位置，只把点位切换为离线状态。
         var existing = RealtimeItems.FirstOrDefault(x => x.PointId == point.Id);
         if (existing is null)
         {
@@ -515,6 +534,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void RefreshOverview(int? totalPoints = null)
     {
+        // 顶部总览完全由当前卡片集合反推，避免重复维护多份状态。
         TotalPointCount = totalPoints ?? Math.Max(TotalPointCount, RealtimeItems.Count);
         OnlinePointCount = RealtimeItems.Count(x => x.IsOnline);
         OfflinePointCount = Math.Max(TotalPointCount - OnlinePointCount, 0);

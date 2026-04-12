@@ -1,5 +1,6 @@
 ﻿namespace MonitoringSystem.Models;
 
+// 保存当前登录用户的最小会话信息，供全局权限判断和审计使用。
 public sealed class UserSession
 {
     public bool IsLoggedIn => !string.IsNullOrWhiteSpace(Username);
@@ -27,3 +28,5 @@ public sealed class UserSession
         DutyGroup = string.Empty;
     }
 }
+
+

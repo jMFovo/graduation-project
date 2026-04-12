@@ -2,6 +2,7 @@
 
 namespace MonitoringSystem.Models;
 
+// 保存每次采样的原始读数，并附带报警生命周期上下文。
 [Table("sensor_readings")]
 public class SensorReading
 {
@@ -17,10 +18,16 @@ public class SensorReading
     public AlarmLevel AlarmLevel { get; set; }
     public int? AlarmRecordId { get; set; }
     public AlarmRecordStatus AlarmRecordStatus { get; set; }
+    [Indexed]
+    public int? HandledByUserId { get; set; }
     public string HandledBy { get; set; } = string.Empty;
     public DateTime? HandledAt { get; set; }
+    [Indexed]
+    public int? ClearedByUserId { get; set; }
     public string ClearedBy { get; set; } = string.Empty;
     public DateTime? ClearedAt { get; set; }
     public DateTime? RecoveredAt { get; set; }
     public bool Synced { get; set; }
 }
+
+

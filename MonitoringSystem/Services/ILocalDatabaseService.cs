@@ -16,11 +16,11 @@ public interface ILocalDatabaseService
     Task<List<UserAccount>> GetUsersAsync();
     Task<List<UserAccount>> GetDutyUsersAsync();
     Task<UserAccount?> GetUserAsync(string username);
-    Task UpdateUserPasswordAsync(int userId, string passwordHash, string passwordSalt);
-    Task<bool> AddUserAsync(UserAccount user);
+    Task<bool> AddUserAsync(string username, string password, UserRole role);
     Task<bool> UpdateUserDutyInfoAsync(int userId, bool canDuty, string phone, string dutyGroup);
     Task<List<DutySchedule>> GetDutySchedulesAsync(DateTime? date = null);
-    Task<DutySchedule?> GetCurrentDutyScheduleAsync(DateTime at);
+    Task<List<DutySchedule>> GetCurrentDutySchedulesAsync(DateTime at);
+    Task<DutySchedule?> GetCurrentDutyScheduleAsync(DateTime at, int? pointId = null);
     Task SaveDutyScheduleAsync(DutySchedule schedule);
     Task<bool> DeleteDutyScheduleAsync(int scheduleId);
     Task<List<HandoverRecord>> GetHandoverRecordsAsync(int take = 50);
@@ -30,9 +30,9 @@ public interface ILocalDatabaseService
     Task<List<AlarmRecord>> GetActiveAlarmsAsync();
     Task<AlarmRecord> UpsertActiveAlarmAsync(int pointId, string pointName, DateTime timestamp, double temperature, double humidity);
     Task<bool> AssignActiveAlarmAsync(int pointId, int? assignedUserId, string assignedUsername, DateTime assignedAt, DateTime? responseDeadline, DateTime? resolveDeadline);
-    Task<int> TransferActiveAlarmsAsync(int fromUserId, string fromUsername, int toUserId, string toUsername, DateTime assignedAt, DateTime? responseDeadline, DateTime? resolveDeadline);
-    Task<bool> ConfirmActiveAlarmAsync(int pointId, string handledBy, DateTime handledAt);
-    Task<bool> ClearActiveAlarmAsync(int pointId, string clearedBy, DateTime clearedAt);
+    Task<int> TransferActiveAlarmsAsync(int pointId, int fromUserId, string fromUsername, int toUserId, string toUsername, DateTime assignedAt, DateTime? responseDeadline, DateTime? resolveDeadline);
+    Task<bool> ConfirmActiveAlarmAsync(int pointId, int? handledByUserId, string handledBy, DateTime handledAt);
+    Task<bool> ClearActiveAlarmAsync(int pointId, int? clearedByUserId, string clearedBy, DateTime clearedAt);
     Task<AlarmRecord?> RecoverActiveAlarmAsync(int pointId, DateTime recoveredAt);
     Task<List<AlarmRecord>> QueryAlarmRecordsAsync(DateTime start, DateTime end, int? pointId = null);
     Task<Dictionary<int, int>> GetAlarmCountByPointAsync(DateTime start, DateTime end);

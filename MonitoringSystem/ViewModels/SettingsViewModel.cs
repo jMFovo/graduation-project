@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 
 namespace MonitoringSystem.ViewModels;
 
+// 系统设置页 ViewModel，维护通信参数和监控节奏配置。
 public partial class SettingsViewModel : BaseViewModel
 {
     private readonly ISettingsService _settingsService;
@@ -54,6 +55,7 @@ public partial class SettingsViewModel : BaseViewModel
     [RelayCommand]
     private async Task LoadAsync()
     {
+        // 从本地偏好设置恢复上次保存的通信参数。
         var settings = _settingsService.Load();
         ModbusIp = settings.ModbusIp;
         ModbusPort = settings.ModbusPort;
@@ -75,6 +77,7 @@ public partial class SettingsViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()
     {
+        // 报警提醒间隔至少保留 10 秒，避免误配置导致通知轰炸。
         var settings = new AppSettings
         {
             ModbusIp = ModbusIp.Trim(),
@@ -91,6 +94,7 @@ public partial class SettingsViewModel : BaseViewModel
         await _databaseService.AddAuditLogAsync(new AuditLog
         {
             Timestamp = DateTime.Now,
+            UserId = _session.UserId > 0 ? _session.UserId : null,
             Username = _session.Username,
             Action = "SaveSettings",
             Detail = $"IP={settings.ModbusIp};Port={settings.ModbusPort};Station={settings.Station};Poll={settings.PollingSeconds};AlarmInterval={settings.AlarmIntervalSeconds};PointId={settings.SelectedPointId}"

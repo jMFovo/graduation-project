@@ -3,8 +3,11 @@ using SQLite;
 
 namespace MonitoringSystem.Services;
 
+// 封装本地 SQLite 访问，统一管理强约束表结构、查询与业务落库。
 public class LocalDatabaseService : ILocalDatabaseService
 {
+    private const int CurrentSchemaVersion = 2;
+
     private readonly SQLiteAsyncConnection _db;
     private bool _initialized;
 
@@ -21,16 +24,13 @@ public class LocalDatabaseService : ILocalDatabaseService
             return;
         }
 
-        await _db.CreateTableAsync<MonitoringPoint>();
-        await _db.CreateTableAsync<ThresholdSetting>();
-        await _db.CreateTableAsync<SensorReading>();
-        await _db.CreateTableAsync<AuditLog>();
-        await _db.CreateTableAsync<UserAccount>();
-        await _db.CreateTableAsync<AlarmRecord>();
-        await _db.CreateTableAsync<DutySchedule>();
-        await _db.CreateTableAsync<HandoverRecord>();
+        await _db.ExecuteAsync("PRAGMA foreign_keys = ON;");
+        var schemaVersion = await _db.ExecuteScalarAsync<int>("PRAGMA user_version;");
+        if (schemaVersion != CurrentSchemaVersion)
+        {
+            await RebuildDatabaseAsync();
+        }
 
-        await EnsureSchemaAsync();
         _initialized = true;
     }
 
@@ -49,8 +49,11 @@ public class LocalDatabaseService : ILocalDatabaseService
             };
 
             await _db.InsertAsync(point);
-            var insertedPoint = await _db.Table<MonitoringPoint>().OrderByDescending(x => x.Id).FirstAsync();
-            await EnsureThresholdForPointAsync(insertedPoint.Id);
+            var insertedPoint = await _db.Table<MonitoringPoint>()
+                .OrderByDescending(x => x.Id)
+                .FirstAsync();
+
+            await _db.InsertAsync(new ThresholdSetting { PointId = insertedPoint.Id });
         }
 
         var userCount = await _db.Table<UserAccount>().CountAsync();
@@ -99,8 +102,11 @@ public class LocalDatabaseService : ILocalDatabaseService
         point.Name = point.Name.Trim();
         await _db.InsertAsync(point);
 
-        var insertedPoint = await _db.Table<MonitoringPoint>().OrderByDescending(x => x.Id).FirstAsync();
-        await EnsureThresholdForPointAsync(insertedPoint.Id);
+        var insertedPoint = await _db.Table<MonitoringPoint>()
+            .OrderByDescending(x => x.Id)
+            .FirstAsync();
+
+        await _db.InsertAsync(new ThresholdSetting { PointId = insertedPoint.Id });
         return insertedPoint;
     }
 
@@ -115,14 +121,16 @@ public class LocalDatabaseService : ILocalDatabaseService
 
         point.Name = point.Name.Trim();
         await _db.UpdateAsync(point);
-        await EnsureThresholdForPointAsync(point.Id);
         return true;
     }
 
     public async Task<ThresholdSetting> GetThresholdAsync(int pointId)
     {
         await InitializeAsync();
-        var setting = await _db.Table<ThresholdSetting>().Where(x => x.PointId == pointId).FirstOrDefaultAsync();
+        var setting = await _db.Table<ThresholdSetting>()
+            .Where(x => x.PointId == pointId)
+            .FirstOrDefaultAsync();
+
         if (setting is not null)
         {
             return setting;
@@ -167,26 +175,11 @@ public class LocalDatabaseService : ILocalDatabaseService
         return users.FirstOrDefault(x => string.Equals(x.Username.Trim(), normalized, StringComparison.OrdinalIgnoreCase));
     }
 
-    public async Task UpdateUserPasswordAsync(int userId, string passwordHash, string passwordSalt)
-    {
-        await InitializeAsync();
-        var user = await _db.FindAsync<UserAccount>(userId);
-        if (user is null)
-        {
-            return;
-        }
-
-        user.PasswordHash = passwordHash;
-        user.PasswordSalt = passwordSalt;
-        user.Password = string.Empty;
-        await _db.UpdateAsync(user);
-    }
-
-    public async Task<bool> AddUserAsync(UserAccount user)
+    public async Task<bool> AddUserAsync(string username, string password, UserRole role)
     {
         await InitializeAsync();
 
-        var normalized = user.Username.Trim();
+        var normalized = username.Trim();
         var users = await _db.Table<UserAccount>().ToListAsync();
         var exists = users.Any(x => string.Equals(x.Username.Trim(), normalized, StringComparison.OrdinalIgnoreCase));
         if (exists)
@@ -194,12 +187,15 @@ public class LocalDatabaseService : ILocalDatabaseService
             return false;
         }
 
-        var (hash, salt) = PasswordSecurity.HashPassword(user.Password);
-        user.Username = normalized;
-        user.PasswordHash = hash;
-        user.PasswordSalt = salt;
-        user.Password = string.Empty;
-        await _db.InsertAsync(user);
+        var (hash, salt) = PasswordSecurity.HashPassword(password);
+        await _db.InsertAsync(new UserAccount
+        {
+            Username = normalized,
+            PasswordHash = hash,
+            PasswordSalt = salt,
+            Role = role
+        });
+
         return true;
     }
 
@@ -238,13 +234,29 @@ public class LocalDatabaseService : ILocalDatabaseService
             .ToListAsync();
     }
 
-    public async Task<DutySchedule?> GetCurrentDutyScheduleAsync(DateTime at)
+    public async Task<List<DutySchedule>> GetCurrentDutySchedulesAsync(DateTime at)
     {
         await InitializeAsync();
         return await _db.Table<DutySchedule>()
             .Where(x => x.IsEnabled && x.StartTime <= at && x.EndTime >= at)
-            .OrderBy(x => x.StartTime)
-            .FirstOrDefaultAsync();
+            .OrderBy(x => x.PointId)
+            .ThenBy(x => x.StartTime)
+            .ToListAsync();
+    }
+
+    public async Task<DutySchedule?> GetCurrentDutyScheduleAsync(DateTime at, int? pointId = null)
+    {
+        await InitializeAsync();
+
+        var query = _db.Table<DutySchedule>()
+            .Where(x => x.IsEnabled && x.StartTime <= at && x.EndTime >= at);
+
+        if (pointId.HasValue)
+        {
+            query = query.Where(x => x.PointId == pointId.Value);
+        }
+
+        return await query.OrderBy(x => x.StartTime).FirstOrDefaultAsync();
     }
 
     public async Task SaveDutyScheduleAsync(DutySchedule schedule)
@@ -252,6 +264,7 @@ public class LocalDatabaseService : ILocalDatabaseService
         await InitializeAsync();
 
         schedule.Username = schedule.Username.Trim();
+        schedule.PointName = schedule.PointName.Trim();
         schedule.ShiftName = schedule.ShiftName.Trim();
         schedule.Remark = schedule.Remark.Trim();
 
@@ -282,6 +295,10 @@ public class LocalDatabaseService : ILocalDatabaseService
     public async Task SaveHandoverRecordAsync(HandoverRecord record)
     {
         await InitializeAsync();
+        record.FromUsername = record.FromUsername.Trim();
+        record.ToUsername = record.ToUsername.Trim();
+        record.PointName = record.PointName.Trim();
+        record.Remark = record.Remark.Trim();
         await _db.InsertAsync(record);
     }
 
@@ -357,16 +374,19 @@ public class LocalDatabaseService : ILocalDatabaseService
         record.AssignedAt = assignedAt;
         record.ResponseDeadline = responseDeadline;
         record.ResolveDeadline = resolveDeadline;
+        record.RespondedInTime = false;
+        record.ResolvedInTime = false;
         await _db.UpdateAsync(record);
         return true;
     }
 
-    public async Task<int> TransferActiveAlarmsAsync(int fromUserId, string fromUsername, int toUserId, string toUsername, DateTime assignedAt, DateTime? responseDeadline, DateTime? resolveDeadline)
+    public async Task<int> TransferActiveAlarmsAsync(int pointId, int fromUserId, string fromUsername, int toUserId, string toUsername, DateTime assignedAt, DateTime? responseDeadline, DateTime? resolveDeadline)
     {
         await InitializeAsync();
 
         var records = await _db.Table<AlarmRecord>()
             .Where(x => x.Status != AlarmRecordStatus.Recovered
+                     && x.PointId == pointId
                      && x.AssignedUserId == fromUserId
                      && x.AssignedUsername == fromUsername)
             .ToListAsync();
@@ -378,13 +398,15 @@ public class LocalDatabaseService : ILocalDatabaseService
             record.AssignedAt = assignedAt;
             record.ResponseDeadline = responseDeadline;
             record.ResolveDeadline = resolveDeadline;
+            record.RespondedInTime = false;
+            record.ResolvedInTime = false;
             await _db.UpdateAsync(record);
         }
 
         return records.Count;
     }
 
-    public async Task<bool> ConfirmActiveAlarmAsync(int pointId, string handledBy, DateTime handledAt)
+    public async Task<bool> ConfirmActiveAlarmAsync(int pointId, int? handledByUserId, string handledBy, DateTime handledAt)
     {
         await InitializeAsync();
         var record = await GetActiveAlarmAsync(pointId);
@@ -394,23 +416,26 @@ public class LocalDatabaseService : ILocalDatabaseService
         }
 
         record.Status = AlarmRecordStatus.Acknowledged;
+        record.ConfirmedByUserId = handledByUserId;
         record.ConfirmedBy = handledBy.Trim();
         record.ConfirmedAt = handledAt;
         if (record.ResponseDeadline.HasValue)
         {
             record.RespondedInTime = handledAt <= record.ResponseDeadline.Value;
         }
+
         await _db.UpdateAsync(record);
         await UpdateReadingsForAlarmRecordAsync(record.Id, reading =>
         {
             reading.AlarmRecordStatus = AlarmRecordStatus.Acknowledged;
+            reading.HandledByUserId = record.ConfirmedByUserId;
             reading.HandledBy = record.ConfirmedBy;
             reading.HandledAt = handledAt;
         });
         return true;
     }
 
-    public async Task<bool> ClearActiveAlarmAsync(int pointId, string clearedBy, DateTime clearedAt)
+    public async Task<bool> ClearActiveAlarmAsync(int pointId, int? clearedByUserId, string clearedBy, DateTime clearedAt)
     {
         await InitializeAsync();
         var record = await GetActiveAlarmAsync(pointId);
@@ -419,15 +444,18 @@ public class LocalDatabaseService : ILocalDatabaseService
             return false;
         }
 
+        record.ClearedByUserId = clearedByUserId;
         record.ClearedBy = clearedBy.Trim();
         record.ClearedAt = clearedAt;
         if (record.ResolveDeadline.HasValue)
         {
             record.ResolvedInTime = clearedAt <= record.ResolveDeadline.Value;
         }
+
         await _db.UpdateAsync(record);
         await UpdateReadingsForAlarmRecordAsync(record.Id, reading =>
         {
+            reading.ClearedByUserId = record.ClearedByUserId;
             reading.ClearedBy = record.ClearedBy;
             reading.ClearedAt = clearedAt;
         });
@@ -452,12 +480,14 @@ public class LocalDatabaseService : ILocalDatabaseService
             reading.RecoveredAt = recoveredAt;
             if (reading.HandledAt == null && !string.IsNullOrWhiteSpace(record.ConfirmedBy))
             {
+                reading.HandledByUserId = record.ConfirmedByUserId;
                 reading.HandledBy = record.ConfirmedBy;
                 reading.HandledAt = record.ConfirmedAt;
             }
 
             if (reading.ClearedAt == null && !string.IsNullOrWhiteSpace(record.ClearedBy))
             {
+                reading.ClearedByUserId = record.ClearedByUserId;
                 reading.ClearedBy = record.ClearedBy;
                 reading.ClearedAt = record.ClearedAt;
             }
@@ -477,9 +507,7 @@ public class LocalDatabaseService : ILocalDatabaseService
             filtered = filtered.Where(x => x.PointId == pointId.Value);
         }
 
-        return filtered
-            .OrderByDescending(x => x.StartedAt)
-            .ToList();
+        return filtered.OrderByDescending(x => x.StartedAt).ToList();
     }
 
     public async Task<Dictionary<int, int>> GetAlarmCountByPointAsync(DateTime start, DateTime end)
@@ -528,13 +556,19 @@ public class LocalDatabaseService : ILocalDatabaseService
     public async Task AddAuditLogAsync(AuditLog log)
     {
         await InitializeAsync();
+        log.Username = log.Username.Trim();
+        log.Action = log.Action.Trim();
+        log.Detail = log.Detail.Trim();
         await _db.InsertAsync(log);
     }
 
     public async Task<List<AuditLog>> GetAuditLogsAsync(int take = 200)
     {
         await InitializeAsync();
-        return await _db.Table<AuditLog>().OrderByDescending(x => x.Timestamp).Take(take).ToListAsync();
+        return await _db.Table<AuditLog>()
+            .OrderByDescending(x => x.Timestamp)
+            .Take(take)
+            .ToListAsync();
     }
 
     private static UserAccount CreateHashedUser(string username, string password, UserRole role)
@@ -543,27 +577,18 @@ public class LocalDatabaseService : ILocalDatabaseService
         return new UserAccount
         {
             Username = username,
-            Password = string.Empty,
             PasswordHash = hash,
             PasswordSalt = salt,
             Role = role
         };
     }
 
-    private async Task EnsureThresholdForPointAsync(int pointId)
-    {
-        var existing = await _db.Table<ThresholdSetting>().Where(x => x.PointId == pointId).FirstOrDefaultAsync();
-        if (existing is not null)
-        {
-            return;
-        }
-
-        await _db.InsertAsync(new ThresholdSetting { PointId = pointId });
-    }
-
     private async Task UpdateReadingsForAlarmRecordAsync(int alarmRecordId, Action<SensorReading> update)
     {
-        var readings = await _db.Table<SensorReading>().Where(x => x.AlarmRecordId == alarmRecordId).ToListAsync();
+        var readings = await _db.Table<SensorReading>()
+            .Where(x => x.AlarmRecordId == alarmRecordId)
+            .ToListAsync();
+
         foreach (var reading in readings)
         {
             update(reading);
@@ -571,45 +596,177 @@ public class LocalDatabaseService : ILocalDatabaseService
         }
     }
 
-    private async Task EnsureSchemaAsync()
+    private async Task RebuildDatabaseAsync()
     {
-        await EnsureColumnAsync("user_accounts", "PasswordHash", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("user_accounts", "PasswordSalt", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("user_accounts", "CanDuty", "INTEGER NOT NULL DEFAULT 0");
-        await EnsureColumnAsync("user_accounts", "Phone", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("user_accounts", "DutyGroup", "TEXT NOT NULL DEFAULT ''");
+        await _db.ExecuteAsync("PRAGMA foreign_keys = OFF;");
 
-        await EnsureColumnAsync("sensor_readings", "AlarmRecordId", "INTEGER NULL");
-        await EnsureColumnAsync("sensor_readings", "AlarmRecordStatus", $"INTEGER NOT NULL DEFAULT {(int)AlarmRecordStatus.None}");
-        await EnsureColumnAsync("sensor_readings", "HandledBy", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("sensor_readings", "HandledAt", "TEXT NULL");
-        await EnsureColumnAsync("sensor_readings", "ClearedBy", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("sensor_readings", "ClearedAt", "TEXT NULL");
-        await EnsureColumnAsync("sensor_readings", "RecoveredAt", "TEXT NULL");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS audit_logs;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS handover_records;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS sensor_readings;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS alarm_records;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS duty_schedules;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS threshold_settings;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS monitoring_points;");
+        await _db.ExecuteAsync("DROP TABLE IF EXISTS user_accounts;");
 
-        await EnsureColumnAsync("alarm_records", "AssignedUserId", "INTEGER NULL");
-        await EnsureColumnAsync("alarm_records", "AssignedUsername", "TEXT NOT NULL DEFAULT ''");
-        await EnsureColumnAsync("alarm_records", "AssignedAt", "TEXT NULL");
-        await EnsureColumnAsync("alarm_records", "ResponseDeadline", "TEXT NULL");
-        await EnsureColumnAsync("alarm_records", "ResolveDeadline", "TEXT NULL");
-        await EnsureColumnAsync("alarm_records", "RespondedInTime", "INTEGER NOT NULL DEFAULT 1");
-        await EnsureColumnAsync("alarm_records", "ResolvedInTime", "INTEGER NOT NULL DEFAULT 1");
+        await CreateSchemaAsync();
+        await _db.ExecuteAsync($"PRAGMA user_version = {CurrentSchemaVersion};");
+        await _db.ExecuteAsync("PRAGMA foreign_keys = ON;");
     }
 
-    private async Task EnsureColumnAsync(string tableName, string columnName, string definition)
+    private async Task CreateSchemaAsync()
     {
-        var columns = await _db.QueryAsync<TableColumnInfo>($"PRAGMA table_info('{tableName}')");
-        if (columns.Any(x => string.Equals(x.Name, columnName, StringComparison.OrdinalIgnoreCase)))
-        {
-            return;
-        }
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS user_accounts (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Username TEXT NOT NULL UNIQUE,
+                PasswordHash TEXT NOT NULL,
+                PasswordSalt TEXT NOT NULL,
+                Role INTEGER NOT NULL,
+                CanDuty INTEGER NOT NULL DEFAULT 0,
+                Phone TEXT NOT NULL DEFAULT '',
+                DutyGroup TEXT NOT NULL DEFAULT ''
+            );
+            """);
 
-        await _db.ExecuteAsync($"ALTER TABLE {tableName} ADD COLUMN {columnName} {definition}");
-    }
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS monitoring_points (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Name TEXT NOT NULL UNIQUE,
+                TemperatureAddress INTEGER NOT NULL,
+                HumidityAddress INTEGER NOT NULL
+            );
+            """);
 
-    private sealed class TableColumnInfo
-    {
-        [Column("name")]
-        public string Name { get; set; } = string.Empty;
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS threshold_settings (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                PointId INTEGER NOT NULL UNIQUE,
+                TempWarningLow REAL NOT NULL,
+                TempWarningHigh REAL NOT NULL,
+                TempAlarmLow REAL NOT NULL,
+                TempAlarmHigh REAL NOT NULL,
+                HumWarningLow REAL NOT NULL,
+                HumWarningHigh REAL NOT NULL,
+                HumAlarmLow REAL NOT NULL,
+                HumAlarmHigh REAL NOT NULL,
+                Hysteresis REAL NOT NULL,
+                FOREIGN KEY(PointId) REFERENCES monitoring_points(Id) ON DELETE CASCADE
+            );
+            """);
+
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS duty_schedules (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                UserId INTEGER NOT NULL,
+                Username TEXT NOT NULL,
+                PointId INTEGER NOT NULL,
+                PointName TEXT NOT NULL,
+                ShiftName TEXT NOT NULL,
+                StartTime TEXT NOT NULL,
+                EndTime TEXT NOT NULL,
+                IsEnabled INTEGER NOT NULL DEFAULT 1,
+                Remark TEXT NOT NULL DEFAULT '',
+                FOREIGN KEY(UserId) REFERENCES user_accounts(Id) ON DELETE CASCADE,
+                FOREIGN KEY(PointId) REFERENCES monitoring_points(Id) ON DELETE CASCADE
+            );
+            """);
+
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS alarm_records (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                PointId INTEGER NOT NULL,
+                PointName TEXT NOT NULL,
+                StartedAt TEXT NOT NULL,
+                LastAlarmAt TEXT NOT NULL,
+                ConfirmedAt TEXT NULL,
+                ConfirmedByUserId INTEGER NULL,
+                ConfirmedBy TEXT NOT NULL DEFAULT '',
+                ClearedAt TEXT NULL,
+                ClearedByUserId INTEGER NULL,
+                ClearedBy TEXT NOT NULL DEFAULT '',
+                RecoveredAt TEXT NULL,
+                Status INTEGER NOT NULL,
+                AssignedUserId INTEGER NULL,
+                AssignedUsername TEXT NOT NULL DEFAULT '',
+                AssignedAt TEXT NULL,
+                ResponseDeadline TEXT NULL,
+                ResolveDeadline TEXT NULL,
+                RespondedInTime INTEGER NOT NULL DEFAULT 0,
+                ResolvedInTime INTEGER NOT NULL DEFAULT 0,
+                MinTemperature REAL NOT NULL,
+                MaxTemperature REAL NOT NULL,
+                MinHumidity REAL NOT NULL,
+                MaxHumidity REAL NOT NULL,
+                FOREIGN KEY(PointId) REFERENCES monitoring_points(Id) ON DELETE CASCADE,
+                FOREIGN KEY(AssignedUserId) REFERENCES user_accounts(Id) ON DELETE SET NULL,
+                FOREIGN KEY(ConfirmedByUserId) REFERENCES user_accounts(Id) ON DELETE SET NULL,
+                FOREIGN KEY(ClearedByUserId) REFERENCES user_accounts(Id) ON DELETE SET NULL
+            );
+            """);
+
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS sensor_readings (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                PointId INTEGER NOT NULL,
+                PointName TEXT NOT NULL,
+                Timestamp TEXT NOT NULL,
+                Temperature REAL NOT NULL,
+                Humidity REAL NOT NULL,
+                AlarmLevel INTEGER NOT NULL,
+                AlarmRecordId INTEGER NULL,
+                AlarmRecordStatus INTEGER NOT NULL,
+                HandledByUserId INTEGER NULL,
+                HandledBy TEXT NOT NULL DEFAULT '',
+                HandledAt TEXT NULL,
+                ClearedByUserId INTEGER NULL,
+                ClearedBy TEXT NOT NULL DEFAULT '',
+                ClearedAt TEXT NULL,
+                RecoveredAt TEXT NULL,
+                Synced INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY(PointId) REFERENCES monitoring_points(Id) ON DELETE CASCADE,
+                FOREIGN KEY(AlarmRecordId) REFERENCES alarm_records(Id) ON DELETE SET NULL,
+                FOREIGN KEY(HandledByUserId) REFERENCES user_accounts(Id) ON DELETE SET NULL,
+                FOREIGN KEY(ClearedByUserId) REFERENCES user_accounts(Id) ON DELETE SET NULL
+            );
+            """);
+
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS handover_records (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                FromUserId INTEGER NOT NULL,
+                FromUsername TEXT NOT NULL,
+                ToUserId INTEGER NOT NULL,
+                ToUsername TEXT NOT NULL,
+                PointId INTEGER NOT NULL,
+                PointName TEXT NOT NULL,
+                HandoverTime TEXT NOT NULL,
+                PendingAlarmCount INTEGER NOT NULL,
+                Remark TEXT NOT NULL DEFAULT '',
+                FOREIGN KEY(FromUserId) REFERENCES user_accounts(Id) ON DELETE RESTRICT,
+                FOREIGN KEY(ToUserId) REFERENCES user_accounts(Id) ON DELETE RESTRICT,
+                FOREIGN KEY(PointId) REFERENCES monitoring_points(Id) ON DELETE RESTRICT
+            );
+            """);
+
+        await _db.ExecuteAsync("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                Id INTEGER PRIMARY KEY AUTOINCREMENT,
+                Timestamp TEXT NOT NULL,
+                UserId INTEGER NULL,
+                Username TEXT NOT NULL,
+                Action TEXT NOT NULL,
+                Detail TEXT NOT NULL,
+                FOREIGN KEY(UserId) REFERENCES user_accounts(Id) ON DELETE SET NULL
+            );
+            """);
+
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_sensor_readings_point_time ON sensor_readings(PointId, Timestamp);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_alarm_records_point_started ON alarm_records(PointId, StartedAt);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_alarm_records_assigned_user ON alarm_records(AssignedUserId);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_duty_schedules_point_time ON duty_schedules(PointId, StartTime, EndTime);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_duty_schedules_user_time ON duty_schedules(UserId, StartTime, EndTime);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_handover_records_point_time ON handover_records(PointId, HandoverTime);");
+        await _db.ExecuteAsync("CREATE INDEX IF NOT EXISTS idx_audit_logs_user_time ON audit_logs(UserId, Timestamp);");
     }
 }

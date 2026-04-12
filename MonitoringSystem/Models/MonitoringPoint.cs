@@ -1,7 +1,8 @@
-using SQLite;
+﻿using SQLite;
 
 namespace MonitoringSystem.Models;
 
+// 描述仓库中的一个监测点位及其对应的 Modbus 地址。
 [Table("monitoring_points")]
 public class MonitoringPoint
 {
@@ -15,3 +16,5 @@ public class MonitoringPoint
 
     public ushort HumidityAddress { get; set; } = 2;
 }
+
+

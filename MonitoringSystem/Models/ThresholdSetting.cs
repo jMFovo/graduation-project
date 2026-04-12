@@ -2,6 +2,7 @@
 
 namespace MonitoringSystem.Models;
 
+// 保存单个点位的温湿度预警、报警阈值和回差参数。
 [Table("threshold_settings")]
 public class ThresholdSetting
 {
@@ -19,3 +20,5 @@ public class ThresholdSetting
     public double HumAlarmHigh { get; set; } = 85;
     public double Hysteresis { get; set; } = 1;
 }
+
+

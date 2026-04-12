@@ -2,6 +2,7 @@
 
 namespace MonitoringSystem.Services;
 
+// 负责读写本地偏好设置，保存通信参数和轮询策略。
 public class SettingsService : ISettingsService
 {
     private const string IpKey = "modbus_ip";

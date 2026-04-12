@@ -1,5 +1,6 @@
-namespace MonitoringSystem.Models;
+﻿namespace MonitoringSystem.Models;
 
+// 定义报警生命周期阶段。
 public enum AlarmRecordStatus
 {
     None = 0,
@@ -7,3 +8,5 @@ public enum AlarmRecordStatus
     Acknowledged = 2,
     Recovered = 3
 }
+
+

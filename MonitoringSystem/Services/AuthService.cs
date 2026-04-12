@@ -2,6 +2,7 @@ using MonitoringSystem.Models;
 
 namespace MonitoringSystem.Services;
 
+// 负责登录认证，只基于哈希密码进行校验。
 public class AuthService : IAuthService
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -21,21 +22,8 @@ public class AuthService : IAuthService
             return null;
         }
 
-        if (PasswordSecurity.VerifyPassword(password, account.PasswordHash, account.PasswordSalt))
-        {
-            return account;
-        }
-
-        if (account.Password == password)
-        {
-            var (hash, salt) = PasswordSecurity.HashPassword(password);
-            await _databaseService.UpdateUserPasswordAsync(account.Id, hash, salt);
-            account.PasswordHash = hash;
-            account.PasswordSalt = salt;
-            account.Password = string.Empty;
-            return account;
-        }
-
-        return null;
+        return PasswordSecurity.VerifyPassword(password, account.PasswordHash, account.PasswordSalt)
+            ? account
+            : null;
     }
 }

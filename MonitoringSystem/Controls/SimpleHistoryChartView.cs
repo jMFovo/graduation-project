@@ -6,6 +6,7 @@ using System.Collections.Specialized;
 
 namespace MonitoringSystem.Controls;
 
+// 轻量自绘趋势图控件，用于稳定显示温湿度走势和预警/报警高亮点。
 public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 {
     public static readonly BindableProperty ItemsSourceProperty = BindableProperty.Create(

@@ -74,6 +74,7 @@
             </CollectionView>
 
             <Label Text="历史数据记录" FontAttributes="Bold" Margin="0,8,0,0" />
+            <!-- 查询结果保留为可滚动列表，便于查看处理人和生命周期字段。 -->
             <CollectionView ItemsSource="{Binding Items}"
                             HeightRequest="460"
                             VerticalScrollBarVisibility="Always">

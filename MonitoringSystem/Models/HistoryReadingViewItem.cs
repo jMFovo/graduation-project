@@ -1,5 +1,6 @@
 ﻿namespace MonitoringSystem.Models;
 
+// 历史页展示对象，在采样记录基础上补充状态文本与展示字段。
 public class HistoryReadingViewItem
 {
     public int Id { get; set; }
@@ -32,3 +33,5 @@ public class HistoryReadingViewItem
         }
     };
 }
+
+

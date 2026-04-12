@@ -34,6 +34,7 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- 趋势页使用自绘控件，避免第三方图表在模拟器上的兼容问题。 -->
             <controls:SimpleHistoryChartView ItemsSource="{Binding ChartPoints}"
                                              EmptyText="暂无趋势数据，请先生成趋势图。"
                                              HeightRequest="380" />

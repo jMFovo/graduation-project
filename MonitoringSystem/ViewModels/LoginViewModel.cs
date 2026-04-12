@@ -5,6 +5,7 @@ using MonitoringSystem.Services;
 
 namespace MonitoringSystem.ViewModels;
 
+// 处理登录页输入校验、记住账号与登录后会话初始化。
 public partial class LoginViewModel : BaseViewModel
 {
     private const string RememberUsernameKey = "remember_username";
@@ -38,6 +39,7 @@ public partial class LoginViewModel : BaseViewModel
         _db = db;
         Title = "登录";
 
+        // 若用户勾选过“记住账号”，则启动时直接回填用户名。
         RememberUsername = Preferences.Get(RememberUsernameKey, false);
         if (RememberUsername)
         {
@@ -71,12 +73,14 @@ public partial class LoginViewModel : BaseViewModel
             return;
         }
 
+        // 登录成功后同步会话信息，供全局权限判断使用。
         _session.Login(user.Id, user.Username, user.Role, user.CanDuty, user.DutyGroup);
         SaveRememberedUsername();
 
         await _db.AddAuditLogAsync(new AuditLog
         {
             Timestamp = DateTime.Now,
+            UserId = user.Id,
             Username = user.Username,
             Action = "Login",
             Detail = $"Role={user.Role}"
@@ -95,6 +99,7 @@ public partial class LoginViewModel : BaseViewModel
 
     private void SaveRememberedUsername()
     {
+        // 仅保存账号名，不在本地缓存密码。
         Preferences.Set(RememberUsernameKey, RememberUsername);
         if (RememberUsername)
         {

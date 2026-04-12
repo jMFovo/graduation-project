@@ -5,6 +5,7 @@ using HslCommunication.Core;
 
 namespace MonitoringSystem.Services;
 
+// 封装 Modbus TCP 连接、读数与线圈写入，屏蔽底层通信细节。
 public class ModbusService : IModbusService
 {
     private readonly IAlarmService _alarmService;
@@ -21,12 +22,14 @@ public class ModbusService : IModbusService
 
     public Task<bool> ConnectAsync(AppSettings settings, CancellationToken cancellationToken = default)
     {
+        // 每次重连前先关闭旧连接，避免连接状态残留。
         _client?.ConnectClose();
         _isConnected = false;
         LastError = null;
 
         _client = new ModbusTcpNet(settings.ModbusIp, settings.ModbusPort, settings.Station)
         {
+            // 与 Modbus Slave 当前使用的 32 位浮点排列保持一致。
             DataFormat = DataFormat.ABCD
         };
         var result = _client.ConnectServer();
@@ -47,6 +50,7 @@ public class ModbusService : IModbusService
             throw new InvalidOperationException(LastError);
         }
 
+        // 温湿度均按 float 读取，每个值占用两个保持寄存器。
         var tempResult = _client.ReadFloat(point.TemperatureAddress.ToString());
         if (!tempResult.IsSuccess)
         {
@@ -88,6 +92,7 @@ public class ModbusService : IModbusService
             throw new InvalidOperationException(LastError);
         }
 
+        // 线圈地址 0~3 分别对应制冷、制热、加湿、除湿。
         var coolingResult = _client.Write("0", snapshot.CoolingOn);
         if (!coolingResult.IsSuccess)
         {

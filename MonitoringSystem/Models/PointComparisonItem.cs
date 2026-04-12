@@ -1,5 +1,6 @@
-namespace MonitoringSystem.Models;
+﻿namespace MonitoringSystem.Models;
 
+// 多点位统计对比时使用的轻量数据对象。
 public sealed class PointComparisonItem
 {
     public int PointId { get; set; }
@@ -13,3 +14,5 @@ public sealed class PointComparisonItem
     public double HumMax { get; set; }
     public double HumAverage { get; set; }
 }
+
+

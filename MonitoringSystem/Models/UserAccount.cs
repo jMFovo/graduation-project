@@ -1,7 +1,8 @@
-using SQLite;
+﻿using SQLite;
 
 namespace MonitoringSystem.Models;
 
+// 系统用户实体，包含登录认证、角色和可值班属性。
 [Table("user_accounts")]
 public sealed class UserAccount
 {
@@ -10,8 +11,6 @@ public sealed class UserAccount
 
     [Unique]
     public string Username { get; set; } = string.Empty;
-
-    public string Password { get; set; } = string.Empty;
 
     public string PasswordHash { get; set; } = string.Empty;
 
@@ -25,3 +24,5 @@ public sealed class UserAccount
 
     public string DutyGroup { get; set; } = string.Empty;
 }
+
+

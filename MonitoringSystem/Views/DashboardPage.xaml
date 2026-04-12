@@ -55,8 +55,8 @@
                 </Border>
                 <Border Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Padding="10" BackgroundColor="#F9FAFB" StrokeThickness="0">
                     <HorizontalStackLayout Spacing="16">
-                        <Label Text="{Binding OfflinePointCount, StringFormat='离线点位：{0}'}" FontSize="13" TextColor="#6B7280" />
-                        <Label Text="颜色分区：绿色=正常，黄色=预警，红色=报警，灰色=离线" FontSize="13" TextColor="#6B7280" />
+                        <Label Text="{Binding OfflinePointCount, StringFormat='离线点位：{0}'}" FontSize="8" TextColor="#6B7280" />
+                        <Label Text="颜色分区：绿色=正常，黄色=预警，红色=报警，灰色=离线" FontSize="8" TextColor="#6B7280" />
                     </HorizontalStackLayout>
                 </Border>
             </Grid>
@@ -69,6 +69,7 @@
                 <Label Text="{Binding ErrorMessage}" TextColor="#B42318" />
             </Border>
 
+            <!-- 多点位监控卡片放在集合中，便于动态增删和滚动浏览。 -->
             <CollectionView ItemsSource="{Binding RealtimeItems}"
                             VerticalScrollBarVisibility="Always"
                             ItemsLayout="VerticalList">

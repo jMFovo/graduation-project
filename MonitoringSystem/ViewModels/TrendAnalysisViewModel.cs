@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 
 namespace MonitoringSystem.ViewModels;
 
+// 趋势分析页 ViewModel，负责把历史记录转换成图表点数据。
 public partial class TrendAnalysisViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -77,6 +78,7 @@ public partial class TrendAnalysisViewModel : BaseViewModel
             return;
         }
 
+        // 趋势页按当前点位和时间范围重新生成一组自绘图数据。
         var end = DateTime.Now;
         var start = end - SelectedRange.Range;
         var rows = await _databaseService.QueryReadingsAsync(start, end, SelectedPoint.Id);
@@ -112,6 +114,7 @@ public partial class TrendAnalysisViewModel : BaseViewModel
 
     private static AlarmLevel EvaluateTemperatureLevel(double value, ThresholdSetting threshold)
     {
+        // 图上高亮只区分正常、预警、报警三种等级。
         if (value <= threshold.TempAlarmLow || value >= threshold.TempAlarmHigh)
         {
             return AlarmLevel.Alarm;

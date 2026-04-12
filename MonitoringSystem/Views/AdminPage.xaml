@@ -108,6 +108,7 @@
                     </HorizontalStackLayout>
 
                     <Label Text="已添加点位" FontAttributes="Bold" />
+                    <!-- 点位、用户和值班列表统一放在管理页中分区展示。 -->
                     <CollectionView ItemsSource="{Binding Points}" HeightRequest="260">
                         <CollectionView.ItemTemplate>
                             <DataTemplate x:DataType="models:MonitoringPoint">
@@ -206,6 +207,13 @@
                             <Binding Path="Username" />
                         </Picker.ItemDisplayBinding>
                     </Picker>
+                    <Picker Title="选择值班点位"
+                            ItemsSource="{Binding Points}"
+                            SelectedItem="{Binding SelectedSchedulePoint}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Name" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
                     <Entry Placeholder="班次名称，例如 白班/夜班"
                            Text="{Binding DutyShiftName}" />
                     <Label Text="开始日期时间" />
@@ -255,6 +263,13 @@
                     </CollectionView>
 
                     <Label Text="交接班" FontAttributes="Bold" />
+                    <Picker Title="选择交接点位"
+                            ItemsSource="{Binding Points}"
+                            SelectedItem="{Binding SelectedHandoverPoint}">
+                        <Picker.ItemDisplayBinding>
+                            <Binding Path="Name" />
+                        </Picker.ItemDisplayBinding>
+                    </Picker>
                     <Picker Title="选择接班人"
                             ItemsSource="{Binding DutyUsers}"
                             SelectedItem="{Binding SelectedHandoverToUser}">

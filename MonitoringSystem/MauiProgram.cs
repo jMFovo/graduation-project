@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using MonitoringSystem.Models;
 using MonitoringSystem.Services;
 using MonitoringSystem.ViewModels;
@@ -6,6 +6,7 @@ using MonitoringSystem.Views;
 
 namespace MonitoringSystem;
 
+// 注册应用所需的页面、ViewModel 与服务，是整个项目的依赖注入入口。
 public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
@@ -51,3 +52,5 @@ public static class MauiProgram
         return builder.Build();
     }
 }
+
+

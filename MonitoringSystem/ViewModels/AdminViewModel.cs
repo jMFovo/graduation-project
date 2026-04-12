@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 
 namespace MonitoringSystem.ViewModels;
 
+// 管理页 ViewModel，整合阈值、点位、用户和值班责任管理。
 public partial class AdminViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -97,6 +98,9 @@ public partial class AdminViewModel : BaseViewModel
     private UserAccount? selectedScheduleUser;
 
     [ObservableProperty]
+    private MonitoringPoint? selectedSchedulePoint;
+
+    [ObservableProperty]
     private string dutyShiftName = "白班";
 
     [ObservableProperty]
@@ -122,6 +126,9 @@ public partial class AdminViewModel : BaseViewModel
 
     [ObservableProperty]
     private UserAccount? selectedHandoverToUser;
+
+    [ObservableProperty]
+    private MonitoringPoint? selectedHandoverPoint;
 
     [ObservableProperty]
     private string handoverRemark = string.Empty;
@@ -197,11 +204,17 @@ public partial class AdminViewModel : BaseViewModel
         CreateHandoverCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnSelectedHandoverPointChanged(MonitoringPoint? value)
+    {
+        CreateHandoverCommand.NotifyCanExecuteChanged();
+    }
+
     [RelayCommand]
     private async Task LoadAsync()
     {
         try
         {
+            // 先恢复基础数据，再根据当前展开的面板继续加载对应内容。
             IsAdmin = _session.Role == UserRole.Admin;
             await LoadPointsAndUsersAsync();
 
@@ -299,6 +312,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanSaveThreshold))]
     private async Task SaveAsync()
     {
+        // 阈值按点位单独保存，避免不同仓位共用一套配置。
         if (SelectedPoint is null)
         {
             Status = "请先选择点位。";
@@ -316,12 +330,13 @@ public partial class AdminViewModel : BaseViewModel
         setting.HumAlarmHigh = HumAlarmHigh;
 
         await _databaseService.SaveThresholdAsync(setting);
-        await _databaseService.AddAuditLogAsync(new AuditLog
-        {
-            Timestamp = DateTime.Now,
-            Username = _session.Username,
-            Action = "SaveThreshold",
-            Detail = $"PointId={SelectedPoint.Id}"
+            await _databaseService.AddAuditLogAsync(new AuditLog
+            {
+                Timestamp = DateTime.Now,
+                UserId = _session.UserId,
+                Username = _session.Username,
+                Action = "SaveThreshold",
+                Detail = $"PointId={SelectedPoint.Id}"
         });
 
         Status = $"点位 {SelectedPoint.Name} 的阈值已保存。";
@@ -357,6 +372,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task SavePointAsync()
     {
+        // 点位保存同时覆盖新增和编辑两种场景。
         if (string.IsNullOrWhiteSpace(PointFormName))
         {
             Status = "请输入点位名称。";
@@ -379,6 +395,7 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = DateTime.Now,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "UpdatePoint",
                 Detail = $"PointId={SelectedManagedPoint.Id};Name={SelectedManagedPoint.Name}"
@@ -401,6 +418,7 @@ public partial class AdminViewModel : BaseViewModel
                 await _databaseService.AddAuditLogAsync(new AuditLog
                 {
                     Timestamp = DateTime.Now,
+                    UserId = _session.UserId,
                     Username = _session.Username,
                     Action = "AddPoint",
                     Detail = $"PointId={point.Id};Name={point.Name}"
@@ -423,6 +441,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task AddUserAsync()
     {
+        // 新增用户时直接写入哈希密码，不在数据库保留明文。
         if (string.IsNullOrWhiteSpace(NewUsername) || string.IsNullOrWhiteSpace(NewPassword))
         {
             Status = "请输入新用户的账号和密码。";
@@ -434,12 +453,7 @@ public partial class AdminViewModel : BaseViewModel
             var username = NewUsername.Trim();
             var role = NewUserRole;
 
-            var success = await _databaseService.AddUserAsync(new UserAccount
-            {
-                Username = username,
-                Password = NewPassword,
-                Role = role
-            });
+            var success = await _databaseService.AddUserAsync(username, NewPassword, role);
 
             if (!success)
             {
@@ -450,6 +464,7 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = DateTime.Now,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "AddUser",
                 Detail = $"Username={username};Role={role}"
@@ -475,6 +490,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanSaveDutyUser))]
     private async Task SaveDutyUserAsync()
     {
+        // 值班属性与基础账号分开维护，减少普通账号资料污染。
         if (SelectedDutyManagedUser is null)
         {
             Status = "请先选择需要维护的用户。";
@@ -501,6 +517,7 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = DateTime.Now,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "SaveDutyUser",
                 Detail = $"UserId={selectedUserId};CanDuty={DutyCanDuty};DutyGroup={DutyGroup.Trim()}"
@@ -520,9 +537,16 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task SaveDutyScheduleAsync()
     {
+        // 排班支持跨日，但结束时间必须严格晚于开始时间。
         if (SelectedScheduleUser is null)
         {
             Status = "请先选择值班人员。";
+            return;
+        }
+
+        if (SelectedSchedulePoint is null)
+        {
+            Status = "请先选择值班点位。";
             return;
         }
 
@@ -531,6 +555,8 @@ public partial class AdminViewModel : BaseViewModel
             var selectedUserId = SelectedScheduleUser.Id;
             var selectedUsername = SelectedScheduleUser.Username;
             var selectedUserCanDuty = SelectedScheduleUser.CanDuty;
+            var selectedPointId = SelectedSchedulePoint.Id;
+            var selectedPointName = SelectedSchedulePoint.Name;
 
             if (!selectedUserCanDuty)
             {
@@ -553,6 +579,8 @@ public partial class AdminViewModel : BaseViewModel
             {
                 UserId = selectedUserId,
                 Username = selectedUsername,
+                PointId = selectedPointId,
+                PointName = selectedPointName,
                 ShiftName = shiftName,
                 StartTime = start,
                 EndTime = end,
@@ -564,9 +592,10 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = DateTime.Now,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "SaveDutySchedule",
-                Detail = $"UserId={schedule.UserId};Shift={schedule.ShiftName};Start={schedule.StartTime:yyyy-MM-dd HH:mm};End={schedule.EndTime:yyyy-MM-dd HH:mm}"
+                Detail = $"UserId={schedule.UserId};PointId={schedule.PointId};Shift={schedule.ShiftName};Start={schedule.StartTime:yyyy-MM-dd HH:mm};End={schedule.EndTime:yyyy-MM-dd HH:mm}"
             });
 
             await LoadDutyDataAsync();
@@ -577,7 +606,7 @@ public partial class AdminViewModel : BaseViewModel
             DutyStartClock = new TimeSpan(8, 0, 0);
             DutyEndClock = new TimeSpan(17, 0, 0);
             DutyRemark = string.Empty;
-            Status = $"值班排班已保存：{selectedUsername} - {shiftName}";
+            Status = $"值班排班已保存：{selectedUsername} - {selectedPointName} - {shiftName}";
         }
         catch (Exception ex)
         {
@@ -609,9 +638,10 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = DateTime.Now,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "DeleteDutySchedule",
-                Detail = $"ScheduleId={scheduleId};User={scheduleUser};Shift={scheduleShift}"
+                Detail = $"ScheduleId={scheduleId};User={scheduleUser};PointId={schedule.PointId};Shift={scheduleShift}"
             });
 
             await LoadDutyDataAsync();
@@ -626,18 +656,25 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanCreateHandover))]
     private async Task CreateHandoverAsync()
     {
+        // 交接班会同步转移所有未恢复报警的责任人信息。
         if (SelectedHandoverToUser is null)
         {
             Status = "请先选择接班人。";
             return;
         }
 
+        if (SelectedHandoverPoint is null)
+        {
+            Status = "请先选择需要交接的点位。";
+            return;
+        }
+
         try
         {
-            var currentDuty = await _databaseService.GetCurrentDutyScheduleAsync(DateTime.Now);
+            var currentDuty = await _databaseService.GetCurrentDutyScheduleAsync(DateTime.Now, SelectedHandoverPoint.Id);
             if (currentDuty is null)
             {
-                Status = "当前没有正在生效的值班安排，无法交接班。";
+                Status = "当前选定点位没有正在生效的值班安排，无法交接班。";
                 return;
             }
 
@@ -655,6 +692,7 @@ public partial class AdminViewModel : BaseViewModel
 
             var handoverTime = DateTime.Now;
             var transferredCount = await _databaseService.TransferActiveAlarmsAsync(
+                currentDuty.PointId,
                 currentDuty.UserId,
                 currentDuty.Username,
                 SelectedHandoverToUser.Id,
@@ -669,6 +707,8 @@ public partial class AdminViewModel : BaseViewModel
                 FromUsername = currentDuty.Username,
                 ToUserId = SelectedHandoverToUser.Id,
                 ToUsername = SelectedHandoverToUser.Username,
+                PointId = currentDuty.PointId,
+                PointName = currentDuty.PointName,
                 HandoverTime = handoverTime,
                 PendingAlarmCount = transferredCount,
                 Remark = HandoverRemark.Trim()
@@ -677,9 +717,10 @@ public partial class AdminViewModel : BaseViewModel
             await _databaseService.AddAuditLogAsync(new AuditLog
             {
                 Timestamp = handoverTime,
+                UserId = _session.UserId,
                 Username = _session.Username,
                 Action = "CreateHandover",
-                Detail = $"From={currentDuty.Username};To={SelectedHandoverToUser.Username};Pending={transferredCount}"
+                Detail = $"PointId={currentDuty.PointId};From={currentDuty.Username};To={SelectedHandoverToUser.Username};Pending={transferredCount}"
             });
 
             await LoadDutyDataAsync();
@@ -715,9 +756,12 @@ public partial class AdminViewModel : BaseViewModel
 
     private async Task LoadDutyDataAsync()
     {
+        // 值班页集中刷新当前班次、排班记录、统计数据和交接班记录。
         var selectedDutyUserId = SelectedDutyManagedUser?.Id;
         var selectedScheduleUserId = SelectedScheduleUser?.Id;
+        var selectedSchedulePointId = SelectedSchedulePoint?.Id;
         var selectedHandoverToUserId = SelectedHandoverToUser?.Id;
+        var selectedHandoverPointId = SelectedHandoverPoint?.Id;
 
         DutyUsers.Clear();
         var dutyUsers = await _databaseService.GetDutyUsersAsync();
@@ -735,12 +779,14 @@ public partial class AdminViewModel : BaseViewModel
 
         SelectedDutyManagedUser = Users.FirstOrDefault(x => x.Id == selectedDutyUserId);
         SelectedScheduleUser = DutyUsers.FirstOrDefault(x => x.Id == selectedScheduleUserId);
+        SelectedSchedulePoint = Points.FirstOrDefault(x => x.Id == selectedSchedulePointId) ?? Points.FirstOrDefault();
         SelectedHandoverToUser = DutyUsers.FirstOrDefault(x => x.Id == selectedHandoverToUserId);
+        SelectedHandoverPoint = Points.FirstOrDefault(x => x.Id == selectedHandoverPointId) ?? Points.FirstOrDefault();
 
-        var currentDuty = await _databaseService.GetCurrentDutyScheduleAsync(DateTime.Now);
-        DutyCurrentSummary = currentDuty is null
+        var currentDuties = await _databaseService.GetCurrentDutySchedulesAsync(DateTime.Now);
+        DutyCurrentSummary = currentDuties.Count == 0
             ? "当前无值班安排"
-            : $"当前值班：{currentDuty.Username}（{currentDuty.ShiftName}） {currentDuty.StartTime:MM-dd HH:mm} - {currentDuty.EndTime:MM-dd HH:mm}";
+            : $"当前值班：{string.Join("；", currentDuties.Take(3).Select(x => $"{x.PointName}-{x.Username}（{x.ShiftName}）"))}";
 
         var activeAlarms = await _databaseService.GetActiveAlarmsAsync();
         PendingAlarmCount = activeAlarms.Count;
@@ -752,8 +798,8 @@ public partial class AdminViewModel : BaseViewModel
                      .GroupBy(x => x.AssignedUsername)
                      .OrderByDescending(x => x.Count()))
         {
-            var respondedInTime = group.Count(x => x.RespondedInTime);
-            var resolvedInTime = group.Count(x => x.ResolvedInTime);
+            var respondedInTime = group.Count(x => x.ConfirmedAt.HasValue && x.RespondedInTime);
+            var resolvedInTime = group.Count(x => x.ClearedAt.HasValue && x.ResolvedInTime);
             DutyStatisticsLines.Add($"{group.Key} | 分派 {group.Count()} 次 | 响应及时 {respondedInTime} 次 | 解除及时 {resolvedInTime} 次");
         }
 
@@ -795,5 +841,5 @@ public partial class AdminViewModel : BaseViewModel
 
     private bool CanSaveDutyUser() => IsAdmin && SelectedDutyManagedUser is not null;
 
-    private bool CanCreateHandover() => IsAdmin && SelectedHandoverToUser is not null;
+    private bool CanCreateHandover() => IsAdmin && SelectedHandoverToUser is not null && SelectedHandoverPoint is not null;
 }

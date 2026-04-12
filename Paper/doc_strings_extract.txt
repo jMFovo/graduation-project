@@ -1,0 +1,2211 @@
+---UNICODE---
+HUIZHOU UNIVERSITY
+      
+.NET MAUI
+                   
+                
+                        
+  Design and Implementation of Warehouse Temperature and Humidity Monitoring System Based on .NET MAUI                             
+    
+          
+        
+                
+    
+        2206020123                     
+      22
+               
+          
+                        
+       2026
+                         
+                         
+2026.5.4
+.NET MAUI
+    
+                                 
+                                 
+.NET MAUI
+MVVM
+SQLite
+HslCommunication
+Modbus TCP
+Modbus Slave
+Android
+.NET MAUI
+Modbus TCP
+SQLite
+    
+Design and Implementation of Warehouse Temperature and Humidity Monitoring System Based on .NET MAUI
+Author: Liu Jie   Specialty: Software Engineering Class 1, Grade 2
+Keywords
+NET MAUI; warehouse temperature and humidity monitoring; Modbus TCP; SQLite; multi-level threshold alarm; automatic linkage control  
+ TOC \o "1-3" \h \z \u 
+ HYPERLINK \l "_Toc225880506" 
+ PAGEREF _Toc225880506 \h 
+ HYPERLINK \l "_Toc225880507" 
+Abstract
+ PAGEREF _Toc225880507 \h 
+ HYPERLINK \l "_Toc225880508" 
+ PAGEREF _Toc225880508 \h 
+ HYPERLINK \l "_Toc225880509" 
+1.1 
+ PAGEREF _Toc225880509 \h 
+ HYPERLINK \l "_Toc225880510" 
+1.2 
+ PAGEREF _Toc225880510 \h 
+ HYPERLINK \l "_Toc225880511" 
+1.3 
+ PAGEREF _Toc225880511 \h 
+ HYPERLINK \l "_Toc225880512" 
+1.4 
+ PAGEREF _Toc225880512 \h 
+ HYPERLINK \l "_Toc225880513" 
+1.5 
+ PAGEREF _Toc225880513 \h 
+ HYPERLINK \l "_Toc225880514" 
+ PAGEREF _Toc225880514 \h 
+ HYPERLINK \l "_Toc225880515" 
+2.1 .NET MAUI
+ PAGEREF _Toc225880515 \h 
+ HYPERLINK \l "_Toc225880516" 
+2.2 MVVM
+ PAGEREF _Toc225880516 \h 
+ HYPERLINK \l "_Toc225880517" 
+2.3 Modbus TCP 
+ PAGEREF _Toc225880517 \h 
+ HYPERLINK \l "_Toc225880518" 
+2.4 HslCommunication 
+ PAGEREF _Toc225880518 \h 
+ HYPERLINK \l "_Toc225880519" 
+2.5 SQLite 
+ PAGEREF _Toc225880519 \h 
+ HYPERLINK \l "_Toc225880520" 
+2.6 Android 
+ PAGEREF _Toc225880520 \h 
+ HYPERLINK \l "_Toc225880521" 
+2.7 
+ PAGEREF _Toc225880521 \h 
+ HYPERLINK \l "_Toc225880522" 
+ PAGEREF _Toc225880522 \h 
+ HYPERLINK \l "_Toc225880523" 
+3.1 
+ PAGEREF _Toc225880523 \h 
+ HYPERLINK \l "_Toc225880524" 
+3.2 
+ PAGEREF _Toc225880524 \h 
+ HYPERLINK \l "_Toc225880525" 
+3.2.1 
+ PAGEREF _Toc225880525 \h 
+ HYPERLINK \l "_Toc225880526" 
+3.2.2 
+ PAGEREF _Toc225880526 \h 
+ HYPERLINK \l "_Toc225880527" 
+3.2.3 
+ PAGEREF _Toc225880527 \h 
+ HYPERLINK \l "_Toc225880528" 
+3.2.4 
+ PAGEREF _Toc225880528 \h 
+ HYPERLINK \l "_Toc225880529" 
+3.2.5 
+ PAGEREF _Toc225880529 \h 
+ HYPERLINK \l "_Toc225880530" 
+3.2.6 
+ PAGEREF _Toc225880530 \h 
+ HYPERLINK \l "_Toc225880531" 
+3.2.7 
+ PAGEREF _Toc225880531 \h 
+ HYPERLINK \l "_Toc225880532" 
+3.3 
+ PAGEREF _Toc225880532 \h 
+ HYPERLINK \l "_Toc225880533" 
+3.4 
+ PAGEREF _Toc225880533 \h 
+ HYPERLINK \l "_Toc225880534" 
+3.5 
+ PAGEREF _Toc225880534 \h 
+ HYPERLINK \l "_Toc225880535" 
+ PAGEREF _Toc225880535 \h 
+ HYPERLINK \l "_Toc225880536" 
+4.1 
+ PAGEREF _Toc225880536 \h 
+ HYPERLINK \l "_Toc225880537" 
+4.1.1 
+ PAGEREF _Toc225880537 \h 
+ HYPERLINK \l "_Toc225880538" 
+4.1.2
+ PAGEREF _Toc225880538 \h 
+ HYPERLINK \l "_Toc225880539" 
+4.2 
+ PAGEREF _Toc225880539 \h 
+ HYPERLINK \l "_Toc225880540" 
+ PAGEREF _Toc225880540 \h 
+ HYPERLINK \l "_Toc225880541" 
+5.1 
+ PAGEREF _Toc225880541 \h 
+ HYPERLINK \l "_Toc225880542" 
+5.2 
+ PAGEREF _Toc225880542 \h 
+ HYPERLINK \l "_Toc225880543" 
+5.3 
+ PAGEREF _Toc225880543 \h 
+ HYPERLINK \l "_Toc225880544" 
+5.4 
+ PAGEREF _Toc225880544 \h 
+ HYPERLINK \l "_Toc225880545" 
+5.5 
+ PAGEREF _Toc225880545 \h 
+ HYPERLINK \l "_Toc225880546" 
+5.6 
+ PAGEREF _Toc225880546 \h 
+ HYPERLINK \l "_Toc225880547" 
+5.6.1 
+ PAGEREF _Toc225880547 \h 
+ HYPERLINK \l "_Toc225880548" 
+5.6.2 
+ PAGEREF _Toc225880548 \h 
+ HYPERLINK \l "_Toc225880549" 
+5.6.3 
+ PAGEREF _Toc225880549 \h 
+ HYPERLINK \l "_Toc225880550" 
+5.7 
+ PAGEREF _Toc225880550 \h 
+ HYPERLINK \l "_Toc225880551" 
+5.8 
+ PAGEREF _Toc225880551 \h 
+ HYPERLINK \l "_Toc225880552" 
+5.9 
+ PAGEREF _Toc225880552 \h 
+ HYPERLINK \l "_Toc225880553" 
+5.10 
+ PAGEREF _Toc225880553 \h 
+ HYPERLINK \l "_Toc225880554" 
+5.11 
+ PAGEREF _Toc225880554 \h 
+ HYPERLINK \l "_Toc225880555" 
+ PAGEREF _Toc225880555 \h 
+ HYPERLINK \l "_Toc225880556" 
+6.1 
+ PAGEREF _Toc225880556 \h 
+ HYPERLINK \l "_Toc225880557" 
+6.2 
+ PAGEREF _Toc225880557 \h 
+ HYPERLINK \l "_Toc225880558" 
+ PAGEREF _Toc225880558 \h 
+ TOC \o "1-3" \h \z \u 
+1.1 
+.NET MAUI
+.NET MAUI
+Modbus
+1.2 
+ .NET MAUI 
+ .NET MAUI 
+1.3 
+ ZigBee
+LoRa
+Wi-Fi
+4G/5G 
+ RS485
+Modbus RTU
+Modbus TCP 
+Modbus TCP 
+ Web 
+ Warning 
+ Alarm 
+SQLite 
+Modbus TCP 
+1.4 
+ .NET MAUI 
+ MVVM 
+ HslCommunication 
+ Modbus TCP 
+ Modbus Slave 
+ SQLite 
+1.5 
+2.1 .NET MAUI
+.NET MAUI 
+ Xamarin.Forms 
+ C# 
+ XAML 
+ Android
+Windows 
+ macOS 
+ .NET MAUI 
+ C# 
+.NET MAUI 
+ XAML 
+ ViewModel 
+ Service 
+2.2 MVVM
+MVVM 
+ Model 
+View 
+ViewModel 
+ View + ViewModel 
+ Modbus 
+ DashboardViewModel 
+ IModbusService 
+ ILocalDatabaseService 
+ ViewModel 
+ Service 
+ CommunityToolkit.Mvvm 
+ [ObservableProperty] 
+ [RelayCommand] 
+2.3 Modbus TCP 
+Modbus 
+Modbus TCP 
+ TCP/IP 
+ Modbus TCP 
+ Modbus Slave 
+ PC 
+2.4 HslCommunication 
+HslCommunication 
+ .NET 
+ Modbus
+nuget
+800+
+ HslCommunication 
+ Modbus TCP 
+ HslCommunication 
+ Modbus TCP 
+2.5 SQLite 
+SQLite 
+ SQLite 
+ `sqlite-net-pcl` 
+SQLite 
+2.6 Android 
+ Android 
+2.7 
+ PBKDF2 
+3.1 
+3.2 
+3.2.1 
+3.2.2 
+3.2.3 
+3.2.4 
+3.2.5 
+3.2.6 
+3.2.7 
+3.3 
+3.4 
+XAML
+ViewModel+Service
+ SQLite 
+ HslCommunication 
+ Modbus TCP 
+3-1 
+3.5 
+Modbus IP
+Modbus TCP
+3-2 
+4.1 
+4.1.1 
+user_accounts
+monitoring_points
+threshold_settings
+sensor_readings
+alarm_records
+duty_schedules
+handover_records
+audit_logs
+4.1.2
+4-1 
+4.2 
+user_accounts
+4-1 
+user_accounts
+varchar
+username
+varchar
+password
+varchar
+gender
+varchar
+telephone
+varchar
+birthday
+varchar
+remark
+varchar
+Integer
+Username
+String
+Password
+String
+PasswordHash
+String
+PasswordSalt
+String
+Role
+Integer
+CanDuty
+Boolean
+Phone
+String
+DutyGroup
+String
+monitoring_points
+4-2 
+monitoring_points
+Integer
+Name
+String
+TemperatureAddress
+Integer
+HumidityAddress
+Integer
+threshold_settings
+4-3 
+threshold_settings
+Integer
+PointId
+Integer
+TempWarningLow
+Double
+TempWarningHigh
+Double
+TempAlarmLow
+Double
+TempAlarmHigh
+Double
+HumWaringLow
+Double
+HumWaringHigh
+Double
+HumAlarmLow
+Double
+HumAlarmHight
+Double
+Hysteresis
+Double
+sensor_readings
+4-4 
+sensor_readings
+Integer
+Point
+Integer
+PointName
+String
+Timestamp
+DateTime
+Temperature
+Double
+Humidity
+Double
+AlarmLevel
+Integer
+AlarmRecordId
+Integer
+AlarmRecordStatus
+Integer
+HandledBy
+String
+HandledAt
+DateTime
+ClearedBy
+String
+ClearedAt
+DateTime
+RecoveredAt
+DateTime
+Synced
+Boolean
+5.1 
+5.2 
+5.3 
+5.4 
+Modbus TCP
+5-1 
+5.5 
+Modbus
+5.6 
+5.6.1 
+5.6.2 
+5.6.3 
+5.7 
+ CSV 
+5.8 
+5.9 
+5.10 
+5.11 
+Modbus TCP
+6.1 
+7.1 
+.NET MAUI
+MVVM
+SQLite
+HslCommunication
+ModbusTCP
+7.2 
+ModbusSlave
+Modbus TCP
+Modbus TCP
+HslCommunication
+MQTT
+PAGE   \* MERGEFORMAT
+PAGE   \* MERGEFORMAT
+PAGE   \* MERGEFORMAT
+PAGE   \* MERGEFORMAT
+_Toc225880506
+_Toc225880506
+_Toc225880507
+_Toc225880507
+_Toc225880508
+_Toc225880508
+_Toc225880509
+_Toc225880509
+_Toc225880510
+_Toc225880510
+_Toc225880511
+_Toc225880511
+_Toc225880512
+_Toc225880512
+_Toc225880513
+_Toc225880513
+_Toc225880514
+_Toc225880514
+_Toc225880515
+_Toc225880515
+_Toc225880516
+_Toc225880516
+_Toc225880517
+_Toc225880517
+_Toc225880518
+_Toc225880518
+_Toc225880519
+_Toc225880519
+_Toc225880520
+_Toc225880520
+_Toc225880521
+_Toc225880521
+_Toc225880522
+_Toc225880522
+_Toc225880523
+_Toc225880523
+_Toc225880524
+_Toc225880524
+_Toc225880525
+_Toc225880525
+_Toc225880526
+_Toc225880526
+_Toc225880527
+_Toc225880527
+_Toc225880528
+_Toc225880528
+_Toc225880529
+_Toc225880529
+_Toc225880530
+_Toc225880530
+_Toc225880531
+_Toc225880531
+_Toc225880532
+_Toc225880532
+_Toc225880533
+_Toc225880533
+_Toc225880534
+_Toc225880534
+_Toc225880535
+_Toc225880535
+_Toc225880536
+_Toc225880536
+_Toc225880537
+_Toc225880537
+_Toc225880538
+_Toc225880538
+_Toc225880539
+_Toc225880539
+_Toc225880540
+_Toc225880540
+_Toc225880541
+_Toc225880541
+_Toc225880542
+_Toc225880542
+_Toc225880543
+_Toc225880543
+_Toc225880544
+_Toc225880544
+_Toc225880545
+_Toc225880545
+_Toc225880546
+_Toc225880546
+_Toc225880547
+_Toc225880547
+_Toc225880548
+_Toc225880548
+_Toc225880549
+_Toc225880549
+_Toc225880550
+_Toc225880550
+_Toc225880551
+_Toc225880551
+_Toc225880552
+_Toc225880552
+_Toc225880553
+_Toc225880553
+_Toc225880554
+_Toc225880554
+_Toc225880555
+_Toc225880555
+_Toc225880556
+_Toc225880556
+_Toc225880557
+_Toc225880557
+_Toc225880558
+_Toc225880558
+TOC 
+TOC 1
+TOC 2
+TOC 3
+OLE_LINK6
+OLE_LINK7
+OLE_LINK8
+OLE_LINK9
+OLE_LINK1
+OLE_LINK2
+_Toc450071490
+_Toc515288074
+_Toc225880506
+_Toc515288075
+_Toc225880507
+_Toc450071492
+_Toc515288076
+_Toc225880508
+_Toc450071493
+_Toc515288077
+_Toc225880509
+_Toc225880510
+_Toc225880511
+_Toc225880512
+_Toc225880513
+_Toc225880514
+_Toc225880515
+_Toc225880516
+_Toc225880517
+_Toc225880518
+_Toc225880519
+_Toc225880520
+_Toc225880521
+_Toc225880522
+_Toc225880523
+_Toc225880524
+_Toc225880525
+_Toc225880526
+_Toc225880527
+_Toc225880528
+_Toc225880529
+_Toc225880530
+_Toc225880531
+_Toc225880532
+_Toc225880533
+_Toc225880534
+_Toc225880535
+_Toc225880536
+_Toc225880537
+_Toc225880538
+_Toc225880539
+_Toc225880540
+_Toc225880541
+_Toc225880542
+_Toc225880543
+_Toc225880544
+_Toc225880545
+_Toc225880546
+_Toc225880547
+_Toc225880548
+_Toc225880549
+_Toc225880550
+_Toc225880551
+_Toc225880552
+_Toc225880553
+_Toc225880554
+_Toc225880555
+_Toc225880556
+_Toc225880558
+Unknown
+Times New Roman
+Symbol
+Arial
+Batang
+Gungsuh
+SimSun
+_GB2312
+SimHei
+DengXian
+Calibri
+ Light
+Cambria
+Cambria Math
+!%),.:;>?]}
+$([{
+User
+_Toc225880558
+_Toc225880557
+_Toc225880556
+_Toc225880555
+_Toc225880554
+_Toc225880553
+_Toc225880552
+_Toc225880551
+_Toc225880550
+_Toc225880549
+_Toc225880548
+_Toc225880547
+_Toc225880546
+_Toc225880545
+_Toc225880544
+_Toc225880543
+_Toc225880542
+_Toc225880541
+_Toc225880540
+_Toc225880539
+_Toc225880538
+_Toc225880537
+_Toc225880536
+_Toc225880535
+_Toc225880534
+_Toc225880533
+_Toc225880532
+_Toc225880531
+_Toc225880530
+_Toc225880529
+_Toc225880528
+_Toc225880527
+_Toc225880526
+_Toc225880525
+_Toc225880524
+_Toc225880523
+_Toc225880522
+_Toc225880521
+_Toc225880520
+_Toc225880519
+_Toc225880518
+_Toc225880517
+_Toc225880516
+_Toc225880515
+_Toc225880514
+_Toc225880513
+_Toc225880512
+_Toc225880511
+_Toc225880510
+_Toc225880509
+_Toc225880508
+_Toc225880507
+_Toc225880506
+Root Entry
+Data
+1Table
+WordDocument
+SummaryInformation
+DocumentSummaryInformation
+MsoDataStore
+Item
+Properties
+CompObj
+
+---ASCII---
+bjbj
+.k,P
+]f[b
+Rpg 
+Qpg 
+f[/g
+N@bHT
+/f(W
+]\O@b
+0penc
+VGrD
+NUOvQ
+xvzZP
+0R,g
+g1u,g
+Rpg 
+SU\zf
+v\O(u
+05uP[hV
+NI{I{
+:NOe
+virD
+e1YHe
+NWYwQ
+~JTf
+~1\wQ
+^(u:N8h
+~Lub
+O(uS
+\O:N,g0W
+X[penc
+P:Wof-N
+N(u7b{vU_
+NCgP
+,g0W
+0gbL
+Spenc
+!jWW
+<PJTf
+c6R 
+022   Tutor: Ji Junjie
+Abstract
+With the continuous development of modern warehousing toward intelligence and informatization, environmental monitoring systems are playing an increasingly important role in warehouse safety management. For goods that are highly sensitive to environmental conditions
+such as food, pharmaceuticals, chemical raw materials, and electronic components
+once the temperature and humidity inside a warehouse exceed a reasonable range, it may easily lead to product quality deterioration, material failure, equipment corrosion, or even safety accidents. Therefore, building a temperature and humidity monitoring system with capabilities such as real-time data acquisition, hierarchical alarm notification, automatic linkage control, historical traceability, and mobile-side management is of considerable engineering application value and practical significance.
+In response to the requirements of the graduation project, this paper designs and implements a warehouse temperature and humidity monitoring system based on .NET MAUI. Centered on an Android application, the system adopts the MVVM architecture to organize the user interface and business logic, uses SQLite as the local cache database, integrates HslCommunication to realize Modbus TCP communication, and employs Modbus Slave software to build a virtual slave station environment. In this way, the major functions of the system are developed and jointly tested without requiring physical hardware devices. Focusing on the actual business processes in warehouse scenarios, the system implements functional modules including user login and permission management, monitoring point configuration, real-time monitoring, threshold management, multi-level alarms, Android local notifications, actuator linkage control, historical data query, CSV export and duty scheduling.
+,g0Wpenc
+,g0W
+w:g6R
+NCgP
+N;`SO
+{vU_
+NCgP
+t!jWW
+t!jWW
+c!jWW
+c6R!jWW
+g!jWW
+t!jWW
+(u7b
+_!jWW
+~;`SO
+penc
+[SOsQ
+{vU_
+NCgP
+t!jWW
+t!jWW
+t!jWW
+c!jWW
+R!jWW
+u}ThT
+V{eu
+V{eu
+u}ThT
+!jWW
+g!jWW
+(u7b
+!jWW
+t!jWW
+!jWW
+NirAmSO
+irX[>e
+0$\vQ/f(W;So
+05uP[CQ
+NhVI{L
+&^egqS
+N5uP[hV
+CQhV
+N1YHe
+01udk
+vKm/f
+0dk{|
+FOX[(W
+f>f@\P
+7hhT
+N/fpenc
+N/f:
+NJTf
+:g6R
+l(W,{
+NgbL
+NXTKb
+_/Tzz
+nhVI{
+@wirT
+)R(u O
+S_MR
+S:N;N
+X[(W
+O:d'`
+up;m
+t:Wof
+t^eg
+\O:N
+N*NwQ
+~JTf
+0penc
+TCgP
+tI{8h
+v^(W
+Y>f:y)n
+^penc
+RLub
+NWY;
+0wQSO
+epencU\:y 
+,g0WX[
+ :Wof
+(Wdk{|
+^(u-N
+(u'`
+Npenc
+0gbL
+[hQ'`
+pMOM
+c6RV{eu
+a(u7b
+Vdk,g
+(u7b
+RCg:g6R
+U_I{
+[hQ'`
+Km!j
+c6RI{
+O)R'`
+0WHe
+[(u'`
+vpenc
+ech0N
+N:N;N
+N'YO\U\:y
+FO(W
+^(uwQ
+vup;m'`
+_N/f,g
+z\O:N;N
+(WJTf
+N\PYu(WUS
+{US;
+YV{eu
+f(W4NLu<PD
+NekibU\
+u}ThT
+R:N*g
+t:Wof
+(Wpenc
+\penc
+FO(W
+!j:Wof-N
+,g0W
+O6qAS
+0$\vQ(W
+b1_Q
+{|L]eQ
+_penc
+pencHQ=
+(u,g0Wpenc
+^\O:NS_MRHr,g
+_penc/e
+v^:N*geg
+TekibU\
+OYuzz
+xvz:N,g
+vyrr
+0,g0Wpenc
+u}ThT
+~ibU\
+~JTf
+TCgP
+0pencB\
+<P$R
+O(u 
+s,g0Wpenc
+0(u7b
+_I{pencX[
+U\:y
+g'Y<P
+\<Ps^GW<P
+(u7b
+[hQ'`
+vsQ.
+N;`SO
+0;`SO
+penc
+penc
+!jWW
+NWY 
+I{s^
+O(u 
+Tpenc
+sv^M
+z8^(u
+Y,g0WX[
+SCgP
+u}ThT
+(uUSy
+[IN(W 
+\penc
+ibU\
+TLhb
+vQ-N 
+penc
+U\:y
+0vQ8h
+N<P(W
+sLub
+yiUJF:2
+h5gY
+h5gY
+h5gY
+h>zh
+h>zh
+h>zh
+h>zh
+h>zh
+h>zh
+h>zh
+kdD[
+& #$
+gd'|9
+& #$
+& #$
+gd5gY
+gd'|9
+XH8t
+h5gY
+h5gY
+h5gY
+tbREE8+
+yh\P\hBh\h6\
+h5gY
+h5gY
+h5gY
+h5gY
+h5gY
+hm7u
+hV8-
+jf^VM
+h5gY
+h5gY
+gd5gY
+q_PD
+h7H2
+hZ>d
+hZ>d
+hZ>d
+h5gY
+h5gY
+xodS
+hMzG
+hMzG
+h)K/
+h)K/
+h7H2
+h7H2
+hZ>d
+gdss
+gdji
+gdHq
+gdiz
+gd4*
+gd)K/
+}naTTTTTIB
+h}RM
+h}RM
+h7pg
+h7pg
+VNJBJB/
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+ht5Q
+\XMF
+ht5Q
+ht5Q
+ht5Q
+h|e}
+h|e}
+h|e}
+h|e}
+h|e}
+h|e}
+hh/e
+h[A7
+h[A7
+gdyf
+gd|e}
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hh/e
+h|e}
+gdYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+hYuM
+8(W,g
+{vU_u
+bpenc
+l&^eg
+f>f}Y
+N/fu
+O9e 
+-N(W 
+T!jWW
+O(u 
+S^\'`
+b^\'`
+R/fvQ
+0vQ8h
+[X[hV
+ahVpenc
+[gbL
+(W,g
+^penc
+[X[hV
+nI{gbL
+QeQ0W@W
+T)R(uZ
+Vdk,g
+(uvQ\O:N
+~-N8^
+O(u 
+`-N8^
+P[I{
+[X[hV0W@W
+^penc
+e)R(u 
+^penc
+QeQgbL
+_8^v^
+,g0Wpenc
+~L]eQ
+_penc
+z,g0W
+S:Wof
+0(u7b
+Vdk,g
+\O:N
+~penc
+[SO{| f
+\:Npench
+f}Y0W/e
+_N:N*geg
+TekYu
+NibU\zz
+0S_MRHr,g}
+~(Wpenc
+~ibU\
+,g0W
+w:g6R
+^(uu
+N>f:y
+(u7b
+Vdk,g
+,g0W
+\9hnc
+T(u7b
+TV{eu
+Yr^pb
+Y:Nck8^
+:g6R
+S(u'`
+NCgP
+(u7b
+vsQ.
+epenc
+(u7b&
+\X[(W
+O(u&^
+(WCgP
+\(u7b
+(u7b$N{|
+tXTwQ
+0(u7b
+(u7b;N
+cpenc
+N;`SO
+c:Wof
+Xpenc
+Spenc
+0vQ!k
+{US0W$R
+epenc/f&T
+NXT(W
+S\PYu(W
+vB\b
+U_I{
+dkKN
+P:Wof
+g$N*N
+pMO(W
+g'Y<P
+0s^GW<P
+!kpe
+N/f#
+(W<P
+{vU_
+NCgP
+t!jWW
+!jWW(u
+s(u7b{vU_
+TCgP
+(u7b
+vsQu
+(u7b
+t!jWW
+[X[hV0W@W
+[X[hV0W@W
+v^:N
+c!jWW
+c!jWW
+^penc
+NaSGrb_
+_U\:y
+0gbL
+!kpe
+TS_MR
+u}ThT
+pMO;`pe
+0ck8^pe
+c6R!jWW
+R:Nck8^
+N*NI{
+N>f:y
+SgbL
+9hnc)n
+[gbL
+g!jWW
+U\:y
+pMO(W
+JS*N
+Spenc
+g'Y<P
+\<Ps^GW<P
+t!jWW
+fnx#
+NR_^\
+!jWW
+U_S_MR<P
+e*gb`
+(u7b
+_!jWW
+X(u7bv^
+[{vU_
+I{sQ.
+HQ/f3z
+S1Y%
+pMOpenc
+vQ!k/f
+f(u'`
+(u-N
+0aSGr
+>f:y
+\Lub
+Tpenc
+TibU\
+[hQ'`
+tXTCgP
+(u7b:S
+tXTCgP
+~;`SO
+R:Nh
+0pencB\
+sB\1uX
+(u7b
+SU\:y
+b{vU_u
+RB\1uV
+<P$R
+wV{eu
+u}ThT
+c6R;
+pencB\1u 
+penc
+N,g0Wpenc
+ypenc
+X R9e
+[X[hV
+~;`SO
+@b:y
+~;`SO
+c6R 
+N*N6
+(u7b{vU_
+eQ;NLub
+[X[hVpenc
+9hnc
+<P$R
+eS_MR
+Nck8^
+S,g0W
+v^9hncag
+QeQgbL
+QeQpenc
+(u7b(W
+SLub
+u}ThT
+penc
+~penc
+ (u7b
+ kQ*N8h
+(u7b
+OX[(u7b
+^0W@W
+^0W@WI{
+0S_MR
+NXT(W
+0/f&T/T(u
+NXTKN
+e*gb`
+OX[sQ.
+[SOsQ
+N*N(u7b
+N*N(u7b
+Yag<P
+NsQT
+g*N(u7b
+esQT
+s(u7b
+s(u7b
+_B\b
+~penc
+N/fUS
+vKmpenc
+/fb_
+ $Nag;N
+Nag/f
+pMO-
+Nag/f
+ (u7b-
+penc
+Npenc
+^-N9hnc
+T*NpencW[
+(u7bh
+@b:y
+(u7bh
+penc{|
+'`+R
+/f&T;N.
+/f&Tzz<P
+(u7b
+(u7b
+:Nnf
+(u7b
+/f&T
+@b^\
+pMOh
+@b:y
+pMOh
+/f&T;N.
+/f&Tzz<P
+[X[hV0W@W
+[X[hV0W@W
+@b:y
+/f&T;N.
+/f&Tzz<P
+@b:y
+/f&T;N.
+/f&Tzz<P
+:Nck8^
+u}ThT
+/f&T
+{vU_
+NCgP
+t!jWW
+{vU_!jWW
+s(u7b
+c(u7bKb
+v^:N
+(WCgP
+~9hncS_MR{vU_(u7b
+0(u7b
+(u7b
+(Wnf
+(u7b{vU_
+\>f:y:Nppr
+NB\b
+sCgP
+t!jWW
+:Wof
+t!jWW
+[X[hV0W@W
+[X[hV0W@W
+_eQ/U
+N'`!h
+y&^eg
+TLub
+U\:y
+tLub
+pMO0W@W
+t!jWW
+t!jWW(u
+tLub
+O(u7b
+k*NpeW[
+R+TIN
+(u7b
+<Ppenc
+0gbL
+c!jWW
+c!jWW/f
+~9hnc(u7b(W
+[X[hV0W@W
+caSGr
+pMOaSGr>f:y
+0gbL
+u}ThT
+Y>f:y
+pMO;`pe
+0ck8^pe
+R(u7b
+~teSO
+tV{eu
+pMO0W@WM
+O1Y%
+~v^>f:y
+~teSO
+pMO:Wof
+teSO
+[te>f:y
+T>f:y
+R!jWW
+~9hnc)n
+[gbL
+c6R;
+S_)n
+_/T6R
+_/T6R
+_/Td
+Speb`
+Yck8^
+^gbL
+hVsQ
+0gbL
+QeQM
+Tek>f:y(W
+caSGr-N
+u}ThT
+R:Nck8^
+v^:N
+tV{eu
+V{eu
+S_)n
+VFO*g
+O>f:y
+vQ;N
+\O(u/f
+c:y<P
+cMRsQ
+V{eu
+S_)n
+(u7b
+u}ThT
+(u7b
+(u7b
+v^\Pbk
+Y:Nck8^
+U_b`
+nZi:S
+/f&T
+S/f&T
+wckb`
+N/f&T
+!jWW
+(u7b
+v^gbL
+U\:y
+0(u7b
+pMOXd
+g'Y<P
+0s^GW<P
+agpe
+g!jWW
+gLub
+U\:y)n
+R(u7b
+v^>f:yS_MRpenc
+(u7b
+(u7b
+!jWW
+S(W(u7b
+X(u7bv^
+Bl(u7b
+NsQ.
+U_-N
+penc
+(u7b
+t!jWW
+N(W<P
+(u7b/f&T
+T@b^\
+Y9hncS_MR
+eS_MR<P
+(W<P
+tLub
+-N>f:yS_MR<P
+eS_MR<P
+penc
+S f0RLub
+\*gb`
+NXTl
+e*gb`
+eLub
+Y>f:y
+!jWW
+!jWW;N
+cV{eu
+RhVI
+Y9hnc
+spenc
+N>f:y
+TS_MR
+0gbL
+u}ThT
+0CgP
+FO/f
+N6qX[(W
+S_MR
+TgbL
+S_MR
+[hQ'`
+N(u@\
+[hQ'`
+FO(W
+s:W-N
+Vdk*geg
+V{eu!j
+_eQM
+mo`-N
+]f[b
+yf[MO
+irAmL
+hb8l
+hb8l
+hb8l
+hb8l
+hb8l
+gd3H
+gdb8l
+gdb8l
+gdb8l
+gdB1
+hb8l
+hFj.
+hb8l
+hb8l
+hb8l
+hb8l
+hb8l
+hb8l
+gduP
+gd3H
+gd3H
+hb8l
+gd<`
+gd5M
+gdN0
+hp.y
+hltj
+hltj
+gdltj
+|ws|
+hK7l
+hK7l
+hltj
+hltj
+hltj
+hltj
+hltj
+hltj
+hltj
+gd[bZ
+gd&-
+gdltj
+h<8+
+h<8+
+h<8+
+gd_|t
+gd=Y
+gd=Y
+h,J@
+h%g9
+hzxS
+h_|t
+h_|t
+h_|t
+h_|t
+hmZB
+hmZB
+hmZB
+gdD+
+gd2`
+gd2`
+gdmZB
+gd=Y
+h8td
+h8td
+h8td
+gdqb
+gdqb
+gdD+
+hj,^
+hj,^
+h.)O
+hgsl
+hgsl
+hj,^
+oR,g
+VGr 
+oR,g
+JFIF
+Photoshop 3.0
+8BIM
+8BIM
+x8BIM
+8BIM
+8BIM'
+8BIM
+8BIM
+8BIM
+8BIM
+8BIM
+JFIF
+&File written by Adobe Photoshop
+ 5.2
+Adobe
+b34r
+7GWgw
+AQaq"
+dEU6te
+'7GWgw
+I%)g
++5}O
+.mvdzch
+y6be
+Y~nfv]
+zM{]
+]zyu
+oe}t
+F]n>gP
+7nU^
+As('
+;#3!
+Vish
+2=oE
+oIOA
+]rJR
+\=W}
+V^nV_
+}_S"
+Xy8y
+UnFG
+?gk7
+Yf>G
+uy6>
+z=3"
+ad[n7T
+6`[s
+`]WA
+..c3q3
+Fn-9
+v?kv7c,
+Xlms
+cS/:
+Zz]U
+zm]o^
+1h}H
+(3:__
+%>LIq.q
+2}RK
+zMvP
+_3;#
+zw_M
+,'[K]
+ey9l
+ZFAa 72
+[W_WW
+sNn=
+#4b>
+O$?{
+?TzU5
+IJI$
+8BIM
+ICC_PROFILE
+ADBE
+mntrGRAYXYZ 
+8acspMSFT
+none
+-ADBE
+cprt
+$desc
+pwtpt
+bkpt
+kTRC
+text
+(c) 2005 Adobe Systems Inc.
+desc
+  2.2
+XYZ 
+XYZ 
+curv
+&File written by Adobe Photoshop
+ 5.2
+Adobe
+DTsEF7Gc(UVW
+u*9:HIJXYZghijvwxyz
+>Q08
+COyF
+~vQm)~a
+qe6WBe
+tENf
+NA(c0R
+NDJ,
+GRtGUJJ
+zCaW
+~No^
+[#p$U
+=Mf#;
+'deb
+nC=[K
+_IIEX6
+*zZx
+QU@_
+|WRW
+wU6w
+hp_)
+6'jS
+E?Nn
+(f)0
+7gjv
+O{n~
+wOgc
+? :/
+7aavO
+l^/7Y
+uDUQ
+loXo
+?jSwOMuF#'_
+rvOeg18
+sdk6
+cvGGu
+5E]D0I
+~[aw
+RtN'
+cv-=
+**2PK4
+~QgEGj
+M4*r
+`v63r
+;o#G
+wDUk54
+voNt
+WKac
+hRzh
+QZ:<V
+qw,_0
+{_)6{3
+jh75g
+pu9j
+OKvF
+4|0}
+{Kym
+/mlis
+b,^v5
+%=mS
+'1C[
+Yj3[KaM6
+c)~v
+6Osl
+@b>[
+we,?c
+5Bcw
+r~G^
+_ j2
+e,sA
+EIsC
+>re?
+d*q9
+<Tqe
+G>O+SC
+?.~I
+cu>n
+ru_no
+vFw;
+I6Me
+\I-f
+nw6&
+Z3C>B
+ow|b
+7\g+
+'Omm
+%|RJAC
+sa3;:
+Uff5
+]GemX
+"~Hv
+c3_5>
+G|oL6
+atWTv'rox
+c{nD
+D9uM
+6/FuOYt
+jkjj*
+Y$fs
+[f*("
+h2Xz
+|FKx|
+)Q%ZUmY
+LeXQ
+/cv?X`
+c1GM!:
+w^f]
+~To:
+GPM?
+5D_>
+G$57
+to]u
+#fuNZ
+rxz]
+snug
++!-"|u
+qU1`7mEL
+_NV|@
+>1d[hmJz
+|%OA
+mf2u
+KW]-J{
+llrP
+i**e
+7vU:
+);Of
+*s]g
+cvm=
+5f#;
+TdfS
+ctn>
+&*>0
+%N?la
+X>`||
+_5W,
+?&~`
+Zy52#
+#)rRo
+B_5W
+X,~+jVm=
+RmLVi2-
+uo,^^c
+Y)3#
+6L~{
+u7s|
+Olbz
+*{Cl%
+6f|U
+F_pe
+Y6Kr&
+Z**Xb
+;3f0
+-AB(
+!6+-E
+U3MN
+tuoXw
+SYWJ
+d1vO
+??){7
+foq|
+~e|g
+/:+i
+^Sm^
+ts<Z~
+\/m|
+;k#X
+M.bM
+~>||
+u55u
+g+WQ]]QQYQ<
+ql)7%
+r6M6
+*$0U
+5}SvvK
+{4g2RfWqVm
+>0n=
+7/Vf3
+ES+I=
+{Wam]
+{;gm<6;nm]
+zj<F
+5-4I
+uk;1
+~,n.Z
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+Y*Y\w
+W[SO
+W[&{
+W[&{
+e,g 
+W[&{
+W[&{
+W[&{
+W[&{
+ph6_
+W[&{
+W[&{
+<h4Y
+W[&{
+<h4Y
+W[&{
+f>f:_
+phDr
+W[&{
+W[&{
+[Content_Types].xml
+_rels/.rels
+theme/theme/themeManager.xml
+sQ}#
+theme/theme/theme1.xml
+sAX\
+|07`
+\+ZxC
+KzV6
+{uF]
+]L-7
+M\KH
+FrIF.
+lcWb
+i0> 
+Y,XW#
+pL%St
+;{/,
+.:i5
+Z77'd]
+theme/theme/_rels/themeManager.xml.rels
+6?$Q
+K(M&$R(.1
+[Content_Types].xmlPK
+_rels/.relsPK
+theme/theme/themeManager.xmlPK
+theme/theme/theme1.xmlPK
+theme/theme/_rels/themeManager.xml.relsPK
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<a:clrMap xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>
+urn:schemas-microsoft-com:office:smarttags
+place
+urn:schemas-microsoft-com:office:smarttags
+PlaceType
+urn:schemas-microsoft-com:office:smarttags
+PlaceName
+lEM$0#
+L0f'
+qP.+
+x<97
+ZLZ[
+ofi6
+d-x<97
+97+h
+lEM$
+ZLZ[
+qP.+
+L0f'
+F=~6
+f1G@
+kw)E
+NT|r
+Lx1~
+ & 0 2 3 : 
+User
+Normal.dotm
+Microsoft Office Word
+_PID_HLINKS
+<?xml version="1.0" standalone="no"?><b:Sources xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography" xmlns="http://schemas.openxmlformats.org/officeDocument/2006/bibliography" SelectedStyle="\APASixthEditionOfficeOnline.xsl" StyleName="APA" Version="6"></b:Sources>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<ds:datastoreItem ds:itemID="{8BDB8263-CDBC-4B0A-A2A7-A623DBC75F4B}" xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/cus
+tomXml"><ds:schemaRefs><ds:schemaRef ds:uri="http://schemas.openxmlformats.org/officeDocument/2006/bibliography"/></ds:schemaRefs></ds:datastoreItem>
+Microsoft Word 97-2003 
+MSWordDoc
+Word.Document.8

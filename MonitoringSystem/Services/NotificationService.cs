@@ -11,6 +11,7 @@ using Microsoft.Maui.ApplicationModel;
 
 namespace MonitoringSystem.Services;
 
+// 统一封装平台通知；Android 走系统通知，其它平台退化为弹窗提醒。
 public class NotificationService : INotificationService
 {
 #if ANDROID
@@ -29,6 +30,7 @@ public class NotificationService : INotificationService
             return Task.CompletedTask;
         }
 
+        // Android 13 及以上需要显式通知权限，未授权时直接跳过发送。
         if (OperatingSystem.IsAndroidVersionAtLeast(33))
         {
             var hasPermission = ContextCompat.CheckSelfPermission(activity, Manifest.Permission.PostNotifications) == Permission.Granted;
@@ -44,6 +46,7 @@ public class NotificationService : INotificationService
             return Task.CompletedTask;
         }
 
+        // 渠道只需创建一次，否则系统会重复执行相同注册逻辑。
         if (!_channelCreated && OperatingSystem.IsAndroidVersionAtLeast(26))
         {
             var importance = OperatingSystem.IsAndroidVersionAtLeast(24) ? NotificationImportance.High : NotificationImportance.Default;
@@ -68,6 +71,7 @@ public class NotificationService : INotificationService
             flags |= PendingIntentFlags.Immutable;
         }
 
+        // 点击通知后回到应用首页，方便用户直接进入处理流程。
         var pendingIntent = PendingIntent.GetActivity(activity, 0, launchIntent, flags);
 
         var builder = new NotificationCompat.Builder(activity, ChannelId)

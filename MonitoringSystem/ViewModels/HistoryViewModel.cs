@@ -7,6 +7,7 @@ using System.Text;
 
 namespace MonitoringSystem.ViewModels;
 
+// 历史页 ViewModel，负责条件查询、统计汇总和 CSV 导出。
 public partial class HistoryViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -85,6 +86,7 @@ public partial class HistoryViewModel : BaseViewModel
     [RelayCommand]
     private async Task LoadAsync()
     {
+        // 先加载点位与默认时间范围，再决定是否自动刷新列表。
         _isLoading = true;
 
         var points = await _databaseService.GetPointsAsync();
@@ -142,6 +144,7 @@ public partial class HistoryViewModel : BaseViewModel
             safePointName = $"point_{SelectedPoint.Id}";
         }
 
+        // 导出文件写入缓存目录，再交给系统分享面板处理。
         var file = Path.Combine(FileSystem.CacheDirectory, $"history_{safePointName}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
 
         var sb = new StringBuilder();
@@ -169,6 +172,7 @@ public partial class HistoryViewModel : BaseViewModel
             return;
         }
 
+        // 历史页以单点位查询为主，多点位信息仅作为摘要对比展示。
         var rows = await _databaseService.QueryReadingsAsync(StartDate, EndDate, SelectedPoint.Id);
         var threshold = await _databaseService.GetThresholdAsync(SelectedPoint.Id);
 
@@ -214,6 +218,7 @@ public partial class HistoryViewModel : BaseViewModel
 
     private void FillHistoryItems(List<SensorReading> rows, ThresholdSetting threshold)
     {
+        // 对旧数据补算等级，保证未预先标记的记录也能正确着色。
         Items.Clear();
         foreach (var row in rows.OrderByDescending(x => x.Timestamp))
         {
@@ -241,6 +246,7 @@ public partial class HistoryViewModel : BaseViewModel
 
     private void BuildComparisonLines(List<SensorReading> allRows)
     {
+        // 多点位摘要只保留数量和均值，避免历史页信息过载。
         ComparisonLines.Clear();
 
         foreach (var group in allRows.GroupBy(x => new { x.PointId, x.PointName }).OrderBy(x => x.Key.PointName))
