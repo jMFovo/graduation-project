@@ -8,6 +8,7 @@ using System.Text;
 namespace MonitoringSystem.ViewModels;
 
 // 历史页 ViewModel，负责条件查询、统计汇总和 CSV 导出。
+// 该页面不直接生成图表，主要保证历史记录列表、统计信息和数据导出稳定可用。
 public partial class HistoryViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -145,6 +146,7 @@ public partial class HistoryViewModel : BaseViewModel
         }
 
         // 导出文件写入缓存目录，再交给系统分享面板处理。
+        // 这样用户可以直接分享到微信、QQ、文件管理器等位置，比写到系统根目录更容易找到。
         var file = Path.Combine(FileSystem.CacheDirectory, $"history_{safePointName}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
 
         var sb = new StringBuilder();
@@ -173,6 +175,7 @@ public partial class HistoryViewModel : BaseViewModel
         }
 
         // 历史页以单点位查询为主，多点位信息仅作为摘要对比展示。
+        // 查询结果来自 SQLite 中的 sensor_readings 表，时间精确到秒。
         var rows = await _databaseService.QueryReadingsAsync(StartDate, EndDate, SelectedPoint.Id);
         var threshold = await _databaseService.GetThresholdAsync(SelectedPoint.Id);
 

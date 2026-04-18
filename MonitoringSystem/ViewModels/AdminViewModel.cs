@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace MonitoringSystem.ViewModels;
 
 // 管理页 ViewModel，整合阈值、点位、用户和值班责任管理。
+// 管理页只允许管理员操作，普通用户看到按钮置灰，从界面层和命令层同时限制权限。
 public partial class AdminViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -313,6 +314,7 @@ public partial class AdminViewModel : BaseViewModel
     private async Task SaveAsync()
     {
         // 阈值按点位单独保存，避免不同仓位共用一套配置。
+        // 保存后的阈值会被实时监控、报警联动、历史状态计算和趋势高亮共同使用。
         if (SelectedPoint is null)
         {
             Status = "请先选择点位。";
@@ -373,6 +375,7 @@ public partial class AdminViewModel : BaseViewModel
     private async Task SavePointAsync()
     {
         // 点位保存同时覆盖新增和编辑两种场景。
+        // 点位名称必须唯一，否则阈值、历史记录和责任统计都会出现业务混淆。
         if (string.IsNullOrWhiteSpace(PointFormName))
         {
             Status = "请输入点位名称。";
@@ -441,7 +444,7 @@ public partial class AdminViewModel : BaseViewModel
     [RelayCommand(CanExecute = nameof(CanManage))]
     private async Task AddUserAsync()
     {
-        // 新增用户时写入哈希密码
+        // 新增用户时只写入哈希密码和盐值，不保存明文密码。
         if (string.IsNullOrWhiteSpace(NewUsername) || string.IsNullOrWhiteSpace(NewPassword))
         {
             Status = "请输入新用户的账号和密码。";
@@ -538,6 +541,7 @@ public partial class AdminViewModel : BaseViewModel
     private async Task SaveDutyScheduleAsync()
     {
         // 排班支持跨日，但结束时间必须严格晚于开始时间。
+        // 例如第一天 20:00 到第二天 08:00，可以通过开始日期/结束日期分别选择完成。
         if (SelectedScheduleUser is null)
         {
             Status = "请先选择值班人员。";
@@ -577,6 +581,7 @@ public partial class AdminViewModel : BaseViewModel
 
             var schedule = new DutySchedule
             {
+                // 一个排班必须同时绑定“人”和“点位”，后续报警责任分派就是按当前点位值班人查找。
                 UserId = selectedUserId,
                 Username = selectedUsername,
                 PointId = selectedPointId,
@@ -657,6 +662,7 @@ public partial class AdminViewModel : BaseViewModel
     private async Task CreateHandoverAsync()
     {
         // 交接班会同步转移所有未恢复报警的责任人信息。
+        // 这样可以保证报警在跨班次时仍然有明确责任人，不会因为换班而丢失处理链路。
         if (SelectedHandoverToUser is null)
         {
             Status = "请先选择接班人。";

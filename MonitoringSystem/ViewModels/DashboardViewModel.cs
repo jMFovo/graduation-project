@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 namespace MonitoringSystem.ViewModels;
 
 // 实时监控页的核心 ViewModel，负责轮询、报警、联动与总览统计。
+// 这是系统最核心的业务调度层：它把设置、点位、阈值、Modbus 通信、报警通知、
+// 执行器联动、SQLite 落库和值班责任分派串成一条完整的数据链。
 public partial class DashboardViewModel : BaseViewModel
 {
     private readonly ISettingsService _settingsService;
@@ -16,6 +18,8 @@ public partial class DashboardViewModel : BaseViewModel
     private readonly IMonitoringForegroundService _monitoringForegroundService;
     private readonly UserSession _session;
 
+    // 以下集合都以 PointId 为键，用于分别控制“报警间隔”“确认后静默”“预警只通知一次”
+    // 以及“手动解除后等待恢复”的本地状态，避免重复通知打扰用户。
     private readonly Dictionary<int, DateTime> _lastAlarmNotifyTimes = [];
     private readonly Dictionary<int, DateTime> _alarmMuteUntilTimes = [];
     private readonly HashSet<int> _warningNotifiedPoints = [];
@@ -135,6 +139,7 @@ public partial class DashboardViewModel : BaseViewModel
 
             while (!cancellationToken.IsCancellationRequested)
             {
+                // 后台运行或网络抖动时连接可能被断开，因此每轮采集前先确保连接有效。
                 if (!await EnsureConnectionAsync(cancellationToken))
                 {
                     await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
@@ -158,6 +163,7 @@ public partial class DashboardViewModel : BaseViewModel
                 {
                     try
                     {
+                        // 逐点位读取：某个点位失败时只标记该点位离线，不影响其它点位继续采集。
                         var threshold = await _databaseService.GetThresholdAsync(point.Id);
                         var snapshot = await _modbusService.ReadSnapshotAsync(point, threshold, cancellationToken);
                         snapshot.IsOnline = true;
@@ -215,6 +221,7 @@ public partial class DashboardViewModel : BaseViewModel
                         ApplyAlarmUiState(snapshot);
                         await _modbusService.WriteActuatorsAsync(snapshot, cancellationToken);
 
+                        // 无论正常、预警还是报警，采样结果都会保存到本地数据库，支撑历史查询和趋势分析。
                         await _databaseService.AddReadingAsync(new SensorReading
                         {
                             PointId = snapshot.PointId,
@@ -318,6 +325,7 @@ public partial class DashboardViewModel : BaseViewModel
             ConnectionStatus = "连接已断开，尝试重连";
         });
 
+        // 自动重连复用上一次成功保存的连接参数，不需要用户重新进入设置页。
         var reconnected = await _modbusService.ReconnectAsync(cancellationToken);
         MainThread.BeginInvokeOnMainThread(() =>
         {
@@ -386,6 +394,7 @@ public partial class DashboardViewModel : BaseViewModel
 
         var handledBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
         var handledAt = DateTime.Now;
+        // 确认报警代表“值班人员已经看到并开始处理”，此时写入处理人和处理时间。
         var updated = await _databaseService.ConfirmActiveAlarmAsync(snapshot.PointId, _session.UserId > 0 ? _session.UserId : null, handledBy, handledAt);
         if (!updated)
         {
@@ -425,6 +434,7 @@ public partial class DashboardViewModel : BaseViewModel
 
         var clearedBy = string.IsNullOrWhiteSpace(_session.Username) ? "未知用户" : _session.Username;
         var clearedAt = DateTime.Now;
+        // 解除报警代表人工处理动作完成，但环境是否真正恢复仍由后续采样数据自动判断。
         var updated = await _databaseService.ClearActiveAlarmAsync(snapshot.PointId, _session.UserId > 0 ? _session.UserId : null, clearedBy, clearedAt);
         if (!updated)
         {

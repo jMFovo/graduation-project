@@ -7,6 +7,10 @@ using System.Collections.Specialized;
 namespace MonitoringSystem.Controls;
 
 // 轻量自绘趋势图控件，用于稳定显示温湿度走势和预警/报警高亮点。
+// 选择 GraphicsView 自绘的原因：
+// 1. 不依赖第三方图表渲染器，减少真机和模拟器兼容问题；
+// 2. 可以完全控制中文图例、坐标轴、红黄高亮点的显示；
+// 3. 数据量不大时性能足够满足毕业设计演示。
 public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 {
     public static readonly BindableProperty ItemsSourceProperty = BindableProperty.Create(
@@ -46,10 +50,12 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        // Draw 方法是自绘图入口：每次数据源变化或控件刷新时都会重新绘制整张图。
         canvas.SaveState();
         canvas.FillColor = Colors.White;
         canvas.FillRectangle(dirtyRect);
 
+        // 确保按时间升序绘制，这样折线方向与实际采样时间一致。
         var points = ItemsSource?.Cast<SimpleHistoryChartPoint>().OrderBy(x => x.Timestamp).ToList() ?? [];
         if (points.Count == 0)
         {
@@ -68,6 +74,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 
         var tempValues = points.Select(x => x.Temperature).ToList();
         var humValues = points.Select(x => x.Humidity).ToList();
+        // 温度和湿度量纲不同，因此左右两侧分别计算纵轴范围。
         var (tempMin, tempMax) = BuildAxisRange(tempValues);
         var (humMin, humMax) = BuildAxisRange(humValues);
 
@@ -182,6 +189,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
         PointF? previous = null;
         for (var i = 0; i < points.Count; i++)
         {
+            // X 坐标按数据点序号均匀分布，Y 坐标按对应轴的数值比例换算。
             var x = points.Count == 1
                 ? plot.Left + plot.Width / 2f
                 : plot.Left + plot.Width * i / (points.Count - 1f);
@@ -203,6 +211,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 
     private static void DrawHighlights(ICanvas canvas, RectF plot, IReadOnlyList<SimpleHistoryChartPoint> points, double tempMin, double tempMax, double humMin, double humMax)
     {
+        // 高亮点单独绘制在曲线之上，避免被折线遮住。
         for (var i = 0; i < points.Count; i++)
         {
             var x = points.Count == 1
@@ -263,6 +272,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 
     private static List<int> BuildTickIndexes(int count)
     {
+        // X 轴只显示少量时间刻度，避免数据点多时文字互相遮挡。
         if (count <= 1)
         {
             return [0];
@@ -280,6 +290,7 @@ public sealed class SimpleHistoryChartView : GraphicsView, IDrawable
 
     private static (double Min, double Max) BuildAxisRange(List<double> values)
     {
+        // 纵轴按 5 的倍数扩展范围，使刻度更符合温湿度监控场景。
         if (values.Count == 0)
         {
             return (0, 10);

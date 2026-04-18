@@ -7,6 +7,8 @@ using HslCommunication;
 namespace MonitoringSystem.Services;
 
 // 封装 Modbus TCP 连接、读数与线圈写入，屏蔽底层通信细节。
+// 在业务层看来，只需要调用 ConnectAsync、ReadSnapshotAsync 和 WriteActuatorsAsync；
+// 具体的寄存器读取、浮点数解析、线圈写入、连接中断识别都集中在这里处理。
 public class ModbusService : IModbusService
 {
     private readonly IAlarmService _alarmService;
@@ -33,6 +35,7 @@ public class ModbusService : IModbusService
         _client = new ModbusTcpNet(settings.ModbusIp, settings.ModbusPort, settings.Station)
         {
             // 与 Modbus Slave 当前使用的 32 位浮点排列保持一致。
+            // Modbus Slave 中一个 32 Bit Float 占两个保持寄存器，例如温度地址 0、湿度地址 2。
             DataFormat = DataFormat.ABCD
         };
         var result = _client.ConnectServer();
@@ -65,6 +68,7 @@ public class ModbusService : IModbusService
         }
 
         // 温湿度均按 float 读取，每个值占用两个保持寄存器。
+        // 点位表中保存的 TemperatureAddress 和 HumidityAddress 决定读取哪个寄存器位置。
         OperateResult<float> tempResult;
         try
         {
@@ -105,6 +109,7 @@ public class ModbusService : IModbusService
         var hum = humResult.Content;
 
         var alarm = _alarmService.Evaluate(temp, hum, threshold);
+        // TelemetrySnapshot 是实时监控页使用的“当前状态对象”，既包含读数，也包含状态和执行器开关。
         var snapshot = new TelemetrySnapshot
         {
             PointId = point.Id,
@@ -115,6 +120,7 @@ public class ModbusService : IModbusService
             AlarmLevel = alarm
         };
 
+        // 读数判级后继续计算执行器联动结果，后续由 WriteActuatorsAsync 写入线圈。
         _alarmService.ApplyActuatorPolicy(snapshot, threshold);
         LastError = null;
         return Task.FromResult(snapshot);
@@ -215,6 +221,8 @@ public class ModbusService : IModbusService
 
     private void HandleOperationFailure(string? sourceMessage, string userMessage)
     {
+        // 部分 HslCommunication 操作失败并不会直接抛异常，而是返回 IsSuccess=false。
+        // 这里统一判断是否属于连接类错误，便于 DashboardViewModel 自动重连。
         if (IsConnectionFailure(sourceMessage))
         {
             MarkDisconnected(userMessage);

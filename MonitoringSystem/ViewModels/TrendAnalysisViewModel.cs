@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 namespace MonitoringSystem.ViewModels;
 
 // 趋势分析页 ViewModel，负责把历史记录转换成图表点数据。
+// 图表采用自绘控件而不是第三方图表库，主要是为了避免不同安卓模拟器或真机字体/渲染兼容问题。
 public partial class TrendAnalysisViewModel : BaseViewModel
 {
     private readonly ILocalDatabaseService _databaseService;
@@ -79,6 +80,7 @@ public partial class TrendAnalysisViewModel : BaseViewModel
         }
 
         // 趋势页按当前点位和时间范围重新生成一组自绘图数据。
+        // ChartPoints 只保存绘图需要的时间、温度、湿度和高亮等级，真正绘制由 SimpleHistoryChartView 完成。
         var end = DateTime.Now;
         var start = end - SelectedRange.Range;
         var rows = await _databaseService.QueryReadingsAsync(start, end, SelectedPoint.Id);
@@ -115,6 +117,7 @@ public partial class TrendAnalysisViewModel : BaseViewModel
     private static AlarmLevel EvaluateTemperatureLevel(double value, ThresholdSetting threshold)
     {
         // 图上高亮只区分正常、预警、报警三种等级。
+        // 正常点使用温度/湿度曲线颜色，预警点显示黄色，报警点显示红色。
         if (value <= threshold.TempAlarmLow || value >= threshold.TempAlarmHigh)
         {
             return AlarmLevel.Alarm;

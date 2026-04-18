@@ -9,6 +9,7 @@ using MonitoringSystem.Services;
 namespace MonitoringSystem;
 
 // Android 下通过前台服务挂出常驻通知，尽量避免应用切到后台后被系统暂停。
+// 注意：真正的轮询逻辑仍然在 DashboardViewModel 中运行；这里主要提供系统级“后台运行提示”和保活能力。
 public sealed class AndroidMonitoringForegroundService : IMonitoringForegroundService
 {
     public Task StartAsync(string title, string message)
@@ -28,6 +29,8 @@ public sealed class AndroidMonitoringForegroundService : IMonitoringForegroundSe
 
             if (OperatingSystem.IsAndroidVersionAtLeast(26))
             {
+                // Android 8.0 以后启动后台保活服务必须使用 StartForegroundService，
+                // 并且服务内部需要尽快调用 StartForeground 显示常驻通知。
                 activity.StartForegroundService(intent);
             }
             else
@@ -81,6 +84,7 @@ public sealed class MonitoringKeepAliveService : Service
 
     public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
     {
+        // 接收到停止动作时移除前台通知并结束服务。
         var action = intent?.Action;
         if (action == ActionStop)
         {
@@ -111,6 +115,7 @@ public sealed class MonitoringKeepAliveService : Service
 
         if (OperatingSystem.IsAndroidVersionAtLeast(26))
         {
+            // Android 8.0 以后所有通知都必须属于某个 NotificationChannel。
             var channel = new NotificationChannel(ChannelId, ChannelName, NotificationImportance.Low)
             {
                 Description = "保持温湿度监控在后台持续运行"
@@ -136,6 +141,8 @@ public sealed class MonitoringKeepAliveService : Service
             .SetContentIntent(pendingIntent)
             .Build();
 
+        // 进入前台服务状态后，系统会把该服务视为正在执行用户可感知的任务，
+        // 从而降低应用退到后台后被立即暂停或杀掉的概率。
         StartForeground(NotificationId, notification);
         return StartCommandResult.Sticky;
     }
